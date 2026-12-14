@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>HBmenu-PRO MAX • Prism Mark</title>
+  <defs>
+    <linearGradient id="night" x2="100%" y2="100%"><stop stop-color="#181c37"/><stop offset="1" stop-color="#080c17"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#a26454" stop-opacity=".85"/><stop offset="1" stop-color="#a26454" stop-opacity="0"/></radialGradient>
+    <linearGradient id="amber" x2="0%" y2="100%"><stop stop-color="#fff5c3"/><stop offset=".45" stop-color="#ffbf69"/><stop offset="1" stop-color="#e47253"/></linearGradient>
+    <linearGradient id="ice" x2="0%" y2="100%"><stop stop-color="#dffff9"/><stop offset="1" stop-color="#52b7dc"/></linearGradient>
+    <linearGradient id="violet" x2="0%" y2="100%"><stop stop-color="#e8d6ff"/><stop offset="1" stop-color="#9d7fe7"/></linearGradient>
+    <linearGradient id="rim" x2="100%" y2="100%"><stop stop-color="#fff5d5" stop-opacity=".85"/><stop offset=".42" stop-color="#bff6ff" stop-opacity=".25"/><stop offset="1" stop-color="#f2bcab" stop-opacity=".75"/></linearGradient>
+  </defs>
+  <path fill="#090c18" d="M0 0h256v256H0z"/>
+  <rect x="7" y="7" width="242" height="242" rx="43" fill="url(#night)" stroke="url(#rim)" stroke-width="1.5"/>
+  <ellipse cx="145" cy="112" rx="120" ry="101" fill="url(#halo)"/>
+  <path d="M25 121c58-46 127-31 204-90M25 143c70-39 133-33 204-84" fill="none" stroke="#fff4e8" stroke-opacity=".14"/>
+  <g transform="translate(53 33) scale(6.25)" stroke="#fffbef" stroke-opacity=".56" stroke-width=".19" stroke-linejoin="round">
+    <path d="M2 19 7 9 10 10 6 19Z" fill="url(#ice)"/>
+    <path d="M8 19 14 4 18 2 13 19Z" fill="url(#amber)"/>
+    <path d="M15 19 19 10 22 11 19 19Z" fill="url(#violet)"/>
+    <path d="M7 9 10 10 8.5 10.9 6.4 10.2ZM14 4 18 2 17 5.2 13.5 5.1ZM19 10 22 11 20.8 12.2 18.5 11Z" fill="#ffffff" opacity=".48" stroke="none"/>
+  </g>
+  <text x="128" y="186" font-family="DejaVu Sans" font-size="26" font-weight="bold" fill="#f3f6ff" text-anchor="middle" letter-spacing=".4">HBmenu</text>
+  <rect x="68" y="198" width="120" height="28" rx="14" fill="#ffd7a3" fill-opacity=".08" stroke="#ffcf91" stroke-opacity=".55"/>
+  <text x="128" y="217" font-family="DejaVu Sans" font-size="15" font-weight="bold" fill="#ffd5a0" text-anchor="middle" letter-spacing="2">PRO MAX</text>
+</svg>
