@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.jpg" alt="HBmenu-PRO MAX icon" width="130">
+<img src="switch2/icon.jpg" alt="HBmenu-PRO MAX Prism logo" width="130">
 
 # HBmenu-PRO MAX
 
