@@ -29,6 +29,18 @@ HBmenu-PRO MAX is a customized Nintendo Switch 2 homebrew launcher based on **nx
 - **Zilla FTP** — Access your microSD card from another device on a trusted local network.
 - **Retained preferences** — Existing themes, categories, and visibility settings remain available.
 
+## Screenshots
+
+<div align="center">
+
+<img src="2026121415371700-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 1" width="85%">
+
+<img src="2026121415375400-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 2" width="85%">
+
+<img src="2026121415381900-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 3" width="85%">
+
+</div>
+
 ## Installation
 
 1. Download the **Install ZIP** from [v1.0.0-Stable](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable).
