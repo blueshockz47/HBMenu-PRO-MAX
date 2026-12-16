@@ -8,6 +8,11 @@
 #include "liquid_glass.h"
 #include "start_layout.h"
 #include "footer_layout.h"
+#ifdef HB_PRISM_V2
+#include "prism_ui.h"
+#include "prism_control.h"
+#include "../common/menu-refresh.h"
+#endif
 
 static const char cfg[]="sdmc:/config/nx-hbmenu/ns2x-organize-v2";
 static const char legacy_cfg[]="sdmc:/config/nx-hbmenu/ns2x-organize";
@@ -73,8 +78,17 @@ void menuOrgReturnFromTransfer(void){
     resetSelection(m);
     if(group)menuOrgOpenGroup(m,group);
 }
+#ifdef HB_PRISM_V2
+static int compareVisible(const void *pa,const void *pb){
+    const menuEntry_s *const *a=pa,*const *b=pb;
+    return prismUiCompare(*a,*b);
+}
+#endif
 static void prepare(menu_s *m){
     if(!dirty&&m==cached_menu&&m->firstEntry==cached_first&&m->nEntries==cached_n)return;
+    #ifdef HB_PRISM_V2
+    prismUiResetAccents();
+#endif
     cached_menu=m;cached_first=m->firstEntry;cached_n=m->nEntries;visible_count=0;dirty=false;
     const size_t need=active_group?stack_count:(size_t)m->nEntries;
     if(visible_cap<need){
@@ -83,13 +97,27 @@ static void prepare(menu_s *m){
         visible=more;visible_cap=need;
     }
     if(active_group){
-        for(size_t i=0;i<stack_count;i++)visible[visible_count++]=stack[i];
+        for(size_t i=0;i<stack_count;i++){
+#ifdef HB_PRISM_V2
+            if(!prismUiAllows(stack[i]))continue;
+#endif
+            visible[visible_count++]=stack[i];
+        }
+#ifdef HB_PRISM_V2
+        if(visible_count>1)qsort(visible,(size_t)visible_count,sizeof(*visible),compareVisible);
+#endif
         return;
     }
     for(menuEntry_s *e=m->firstEntry;e;e=e->next){
         if(e->type==ENTRY_TYPE_FOLDER&&orgHidden())continue;
+#ifdef HB_PRISM_V2
+        if(!prismUiAllows(e))continue;
+#endif
         visible[visible_count++]=e;
     }
+#ifdef HB_PRISM_V2
+    if(visible_count>1)qsort(visible,(size_t)visible_count,sizeof(*visible),compareVisible);
+#endif
 }
 int menuGridCount(menu_s *m){prepare(m);return visible_count;}
 menuEntry_s *menuGridEntry(menu_s *m,int i){
@@ -154,7 +182,11 @@ void menuOrgDrawPicker(void){
     DrawText(interuiregular18,743,532,MakeColor(179,210,231,255),"B  Cancel");
 }
 void menuOrgDrawShelf(menu_s *m){
+    #ifdef HB_PRISM_V2
+    const char *label="R3 Layout  ·  – Search";
+#else
     const char *label="R3  Organize";
+#endif
     int x=GetTextXCoordinate(interuiregular14,START_X+START_W/2,label,'c');
     DrawText(interuiregular14,x,FOOTER_BASELINE,MakeColor(219,240,251,255),label);
     (void)m;
@@ -176,7 +208,13 @@ void menuOrgDrawTabs(void){
     glassTabDock(22,656,1236,59);
     glassDockFocus(START_X,START_Y,START_W,START_H);
     glassBrandMark(START_X+12,START_Y+9,31);
-    DrawText(interuimedium20,START_X+52,START_Y+31,MakeColor(241,249,255,255),"Start");
+    DrawText(interuimedium20,START_X+52,START_Y+31,MakeColor(241,249,255,255),
+#ifdef HB_PRISM_V2
+             "Control"
+#else
+             "Start"
+#endif
+    );
     for(int i=0;i<ORG_GROUPS;i++){
         int x=TAB_X+i*TAB_STEP;
         const char *title=i?orgName(tab_order[i]):"Apps";
@@ -209,8 +247,56 @@ void menuStartToggle(void){
     if(start_open){start_open=false;return;}
     start_open=true;start_phase=0;start_choice=0;
 }
+#ifdef HB_PRISM_V2
+static int prismStartOffset(void){return start_phase<12 ? 12-start_phase:0;}
+static void controlPanel(void *none,PrismControlRect r){
+    (void)none;
+    renderRect(0,0,1280,655,0x51090604u);
+    glassTabDock(r.x,r.y,r.w,r.h);
+    glassBrandMark(r.x+22,r.y+15,34);
+}
+static void controlTile(void *none,PrismControlRect r,bool selected){
+    (void)none;
+    if(selected)glassDockFocus(r.x,r.y,r.w,r.h);
+    else glassTile(r.x,r.y,r.w,r.h,false);
+}
+static void controlText(void *none,int x,int y,int w,PrismControlTextStyle style,const char *label){
+    (void)none;
+    const unsigned font=style==PRISM_CONTROL_TITLE?interuimedium30:style==PRISM_CONTROL_LABEL?interuimedium20:interuiregular14;
+    if(style==PRISM_CONTROL_TITLE)x+=39;
+    DrawTextTruncate(font,x,y,style==PRISM_CONTROL_NOTE?MakeColor(187,218,237,255):MakeColor(243,248,255,255),label,w-(style==PRISM_CONTROL_TITLE?39:0),"…");
+}
+#endif
 static void startActivate(menu_s *m,int choice){
     start_open=false;
+#ifdef HB_PRISM_V2
+    if(menuIsMsgBoxOpen()||!menuTransportIdle()||hbTransferShowing()||menuRefreshBusy())return;
+    if(choice==PRISM_CONTROL_USB||choice==PRISM_CONTROL_FTP){
+        prismUiTick(true);
+        if(!hbTransferOpen(choice==PRISM_CONTROL_USB?HB_TRANSFER_USB:HB_TRANSFER_FTP))
+            menuCreateMsgBox(700,240,"Finish the current NetLoader session before opening another transfer panel.");
+    }else if(choice==PRISM_CONTROL_THEME||choice==PRISM_CONTROL_SETTINGS){
+        prismUiEnter(choice==PRISM_CONTROL_THEME);
+    }else if(choice==PRISM_CONTROL_FILE_MANAGER||choice==PRISM_CONTROL_HOMEBREW_STORE){
+        menuEntry_s *match=NULL;
+        int n=0;
+        for(menuEntry_s *e=m->firstEntry;e;e=e->next)
+            if(prismControlMatchesInstalled((PrismControlAction)choice,e->path,e->type==ENTRY_TYPE_FILE)){match=e;n++;}
+        if(n==1)launchMenuEntryTask(match);
+        else menuCreateMsgBox(730,245,n?"Multiple matching apps. Choose one from the Apps library.":"No matching app in this folder. From Apps, install or browse to NS2xZilla or NS2xNasBrewStore under /switch.");
+    }else if(choice==PRISM_CONTROL_STORAGE||choice==PRISM_CONTROL_SYSTEM){
+        PrismControlInfo info={0};
+        char text[512];
+        if(choice==PRISM_CONTROL_STORAGE)prismControlProbeStorage("sdmc:/",&info);
+        else {
+            info.battery_valid=powerGetDetails(&info.battery_percent,&info.charging);
+            info.temperature_valid=thermalstatusGetDetails(&info.temperature_celsius);
+            info.runtime_label=appletGetOperationMode()==AppletOperationMode_Console?"Docked • Prism Glass":"Handheld • Prism Glass";
+        }
+        prismControlDetail((PrismControlAction)choice,&info,text,sizeof(text));
+        menuCreateMsgBox(760,350,text);
+    }
+#else
     switch(choice){
         case 0:
         case 1:
@@ -221,9 +307,20 @@ static void startActivate(menu_s *m,int choice){
         case 3:glassPaletteCycle();break;
         default:break;
     }
+#endif
 }
 void menuStartInput(menu_s *m,int cmd){
     if(!start_open)return;
+#ifdef HB_PRISM_V2
+    switch(cmd){
+        case START_UP:start_choice=prismControlMove((PrismControlAction)start_choice,0,-1);break;
+        case START_DOWN:start_choice=prismControlMove((PrismControlAction)start_choice,0,1);break;
+        case START_LEFT:start_choice=prismControlMove((PrismControlAction)start_choice,-1,0);break;
+        case START_RIGHT:start_choice=prismControlMove((PrismControlAction)start_choice,1,0);break;
+        case START_ACCEPT:startActivate(m,start_choice);break;
+        case START_CANCEL:start_open=false;break;
+    }
+#else
     switch(cmd){
         case START_UP:start_choice=startMove(start_choice,0,-1);break;
         case START_DOWN:start_choice=startMove(start_choice,0,1);break;
@@ -232,18 +329,32 @@ void menuStartInput(menu_s *m,int cmd){
         case START_ACCEPT:startActivate(m,start_choice);break;
         case START_CANCEL:start_open=false;break;
     }
+#endif
 }
 void menuStartTouch(menu_s *m,int x,int y){
     if(!start_open)return;
     if(startButtonHit(x,y)){start_open=false;return;}
+#ifdef HB_PRISM_V2
+    const int p=prismStartOffset();
+    const PrismControlAction hit=prismControlHit(x,y,p);
+    if(hit!=PRISM_CONTROL_NONE){startActivate(m,hit);return;}
+    if(!prismControlContains(prismControlPanel(p),x,y))start_open=false;
+#else
     const int offset=startOffset(start_phase);
     const int i=startHit(x,y,offset);
     if(i>=0){startActivate(m,i);return;}
     if(!startContains(x,y,START_PANEL_X,START_PANEL_Y+offset,START_PANEL_W,START_PANEL_H))
         start_open=false;
+#endif
 }
 void menuStartDraw(menu_s *m){
     if(!start_open)return;
+#ifdef HB_PRISM_V2
+    (void)m;
+    if(start_phase<12)start_phase+=prismUiProfile()->motion_speed?2:12;
+    const PrismControlPaint paint={.panel=controlPanel,.tile=controlTile,.text=controlText};
+    prismControlRender(&paint,(PrismControlAction)start_choice,prismStartOffset());
+#else
     if(start_phase<START_FRAMES)++start_phase;
     int offset=startOffset(start_phase);
     const int y=START_PANEL_Y+offset;
@@ -266,4 +377,5 @@ void menuStartDraw(menu_s *m){
         else glassTile(x,top,START_TILE_W,START_TILE_H,false);
         DrawTextTruncate(interuiregular18,x+12,top+28,MakeColor(241,249,255,255),title,START_TILE_W-24,"...");
     }
+#endif
 }

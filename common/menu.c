@@ -7,6 +7,10 @@
 #include "../switch2/footer_layout.h"
 #include "../switch2/org_menu.h"
 #include "../switch2/transfer.h"
+#ifdef HB_PRISM_V2
+#include "../switch2/prism_ui.h"
+#include "menu-refresh.h"
+#endif
 #include <stdatomic.h>
 #endif
 
@@ -36,20 +40,34 @@ char *menuGetRootBasePath(void) {
 }
 
 static void launchMenuEntryConfirmed(void* arg) {
+#ifdef HB_PRISM_V2
+    prismUiRecordLaunch((menuEntry_s*)arg);
+    prismUiTick(true);
+#endif
     launchMenuEntry((menuEntry_s*)arg);
 }
 
 void launchMenuEntryTask(menuEntry_s* arg) {
     menuEntry_s* me = arg;
-    if (me->type == ENTRY_TYPE_FOLDER)
+    if (me->type == ENTRY_TYPE_FOLDER) {
+#ifdef HB_PRISM_V2
+        if(!menuRefreshBeginPath(me->path))menuScan(me->path);
+#else
         menuScan(me->path);
+#endif
+    }
         //changeDirTask(me->path);
     else if(me->type == ENTRY_TYPE_THEME)
         launchApplyThemeTask(me);
     else if (launchMenuEntryNeedsPlatformWarning(me))
         menuCreateConfirmMsgBox(780, 300, textGetString(StrId_Switch1Warning), launchMenuEntryConfirmed, me);
-    else
+    else {
+#ifdef HB_PRISM_V2
+        prismUiRecordLaunch(me);
+        prismUiTick(true);
+#endif
         launchMenuEntry(me);
+    }
 }
 
 static void setStarState(menuEntry_s* me) {
@@ -95,6 +113,48 @@ static enum
 
 #ifdef __SWITCH2__
 static atomic_bool transport_netloader;
+#ifdef HB_PRISM_V2
+static char launch_path[PATH_MAX+1];
+static uint64_t launch_start;
+static const unsigned launch_motion_ms=140;
+static uint64_t prismNow(void){return armTicksToNs(armGetSystemTick())/1000000u;}
+bool menuPrismInputPending(void){return menuRefreshBusy()||launch_path[0];}
+bool menuPrismRefresh(void){
+    if(launch_path[0]||menuIsMsgBoxOpen()||hbTransferShowing()||!menuTransportIdle())return false;
+    return menuRefreshBegin();
+}
+bool menuPrismFrame(void){
+    if(menuRefreshBusy()){
+        if(hbTransferShowing()||!menuTransportIdle())menuRefreshCancel();
+        else {
+            const int result=menuRefreshPoll();
+            if(result<0)menuCreateMsgBox(700,240,"Could not read the app directory. The old list was kept.");
+            if(result==0)menuOrgInvalidate();
+        }
+    }
+    const bool now_loading=menuRefreshBusy();
+    prismUiTick(hbTransferShowing()||!menuTransportIdle()||launch_path[0]);
+    if(!launch_path[0])return now_loading;
+    if(prismNow()-launch_start>=launch_motion_ms || hbTransferShowing() || !menuTransportIdle()){
+        menu_s *m=menuGetCurrent();
+        menuEntry_s *me=menuGridEntry(m,m->curEntry);
+        const bool ok=me&&!strcmp(launch_path,me->path)&&!hbTransferShowing()&&menuTransportIdle();
+        launch_path[0]=0;
+        if(ok)launchMenuEntryTask(me);
+    }
+    return true;
+}
+static void prismArmLaunch(menuEntry_s *e) {
+    if(menuRefreshBusy()||launch_path[0]||!menuTransportIdle())return;
+    if(e->type!=ENTRY_TYPE_FILE||!orgValidPath(e->path)||!prismUiProfile()->motion_speed){
+        launchMenuEntryTask(e);return;
+    }
+    const size_t n=strlen(e->path);
+    if(n>=sizeof(launch_path)){launchMenuEntryTask(e);return;}
+    memcpy(launch_path,e->path,n+1);
+    launch_start=prismNow();
+}
+#endif
 static void runNetloaderTracked(void *arg){
     netloaderTask(arg);
     atomic_store(&transport_netloader,false);
@@ -103,7 +163,14 @@ static void runNetloaderTracked(void *arg){
 #ifdef __SWITCH2__
 void menuOpenFtpShortcut(void){
     if(hbmenu_state!=HBMENU_DEFAULT||hbTransferShowing()||
-       menuIsMsgBoxOpen()||menuOrgPickerOpen())return;
+       menuIsMsgBoxOpen()||menuOrgPickerOpen()
+#ifdef HB_PRISM_V2
+       ||menuRefreshBusy()||prismUiModal()||launch_path[0]
+#endif
+       )return;
+#ifdef HB_PRISM_V2
+    prismUiTick(true);
+#endif
     // Transfer opening itself checks NetLoader ownership. It never starts FTP.
     if(hbTransferOpen(HB_TRANSFER_FTP))
         menuStartInput(menuGetCurrent(),START_CANCEL);
@@ -122,6 +189,10 @@ bool menuTransportIdle(void){
 void launchMenuNetloaderTask() {
     if(hbmenu_state == HBMENU_DEFAULT) {
 #ifdef __SWITCH2__
+        #ifdef HB_PRISM_V2
+        if(menuRefreshBusy()||launch_path[0]||menuIsMsgBoxOpen())return;
+        prismUiTick(true);
+#endif
         if(hbTransferShowing()||atomic_exchange(&transport_netloader,true))return;
         if(menuUseGlassGrid()) menuOrgCloseView(menuGetCurrent());
         workerSchedule(runNetloaderTracked, NULL);
@@ -168,7 +239,13 @@ void menuHandleAButton(void) {
 #ifdef __SWITCH2__
     else if(menuUseGlassGrid()){
         menuEntry_s *me=menuGridEntry(menu,menu->curEntry);
-        if(me)launchMenuEntryTask(me);
+        if(me){
+#ifdef HB_PRISM_V2
+            prismArmLaunch(me);
+#else
+            launchMenuEntryTask(me);
+#endif
+        }
     }
 #endif
     else if (menu->nEntries > 0 && (hbmenu_state == HBMENU_DEFAULT || hbmenu_state == HBMENU_THEME_MENU))
@@ -191,7 +268,12 @@ void menuHandleXButton(void) {
         if(me&&me->starpath[0]){
             bool physical=false;
             for(menuEntry_s *e=menu->firstEntry;e;e=e->next)if(e==me){physical=true;break;}
-            if(!physical) setStarState(me);
+            if(!physical) {
+                setStarState(me);
+#ifdef HB_PRISM_V2
+                menuOrgInvalidate();
+#endif
+            }
             else{
                 toggleStarState(me);
                 menuOrgInvalidate();
@@ -358,40 +440,106 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
 {
     const int n=menuGridCount(menu);
     menu->curEntry=gridClamp(menu->curEntry,0,n-1);
+    #ifdef HB_PRISM_V2
+    const PrismLayout plan=prismUiLayout();
+    const int top=menu->gridTop=prismLayoutReveal(&plan,n,menu->curEntry,menu->gridTop);
+    const int start=top*plan.columns,end=start+plan.columns*plan.rows;
+    const int rows=prismLayoutRows(&plan,n), visibleRows=plan.rows;
+#else
     const int top=menu->gridTop=gridReveal(n,menu->curEntry,menu->gridTop);
     const int start=top*GRID_COLS, end=start+GRID_PAGE;
-    const int rows=gridRows(n);
+    const int rows=gridRows(n),visibleRows=GRID_ROWS;
+#endif
     char text[1024];
     const int group=menuOrgActiveGroup();
+    #ifdef HB_PRISM_V2
+    const char *q=prismUiQuery();
+    snprintf(text,sizeof(text),"%s  /  %d%s%.28s",group?orgName(group):prismUiViewLabel(),n,*q?"   ·   ":"",q);
+#else
     snprintf(text,sizeof(text),"%s  /  %d",group?orgName(group):"APPS",n);
+#endif
     menuOrgDrawShelf(menu);
     const int countX=GetTextXCoordinate(interuiregular18,gridColumnCenter(GRID_COLS-1),text,'c');
+    #ifdef HB_PRISM_V2
+    DrawTextTruncate(interuiregular14,582,34,MakeColor(219,240,251,255),text,275,"…");
+    (void)countX;
+#else
     DrawText(interuiregular18,countX,35,MakeColor(219,240,251,255),text);
+#endif
     glassBrandMark(GRID_X,13,31);
     DrawText(interuimedium20,GRID_X+41,35,MakeColor(241,249,255,255),"HBmenu-PRO MAX");
-    if(rows>GRID_ROWS){
-        snprintf(text,sizeof(text),"ROWS %d–%d / %d",top+1,top+GRID_ROWS,rows);
+    #ifdef HB_PRISM_V2
+    DrawText(interuiregular14,365,34,MakeColor(177,208,229,255),prismLayoutName(plan.mode));
+#else
+    if(rows>visibleRows){
+        snprintf(text,sizeof(text),"ROWS %d–%d / %d",top+1,top+visibleRows,rows);
         const int mid=GetTextXCoordinate(interuiregular14,gridColumnCenter(2),text,'c');
         DrawText(interuiregular14,mid,34,MakeColor(177,208,229,255),text);
     }
+#endif
     glassGridDetails();
-    glassGridScroll(top,rows,GRID_ROWS);
+    glassGridScroll(top,rows,visibleRows);
     menuEntry_s *active=NULL;
     static bool first_grid_frame=true;
-    int iconBudget=first_grid_frame?0:3;
+    int iconBudget=first_grid_frame?0:
+#ifdef HB_PRISM_V2
+        2;
+#else
+        3;
+#endif
     first_grid_frame=false;
     for(int i=start;i<n&&i<end;i++){
         menuEntry_s *me=menuGridEntry(menu,i);
         const int cell=i-start;
         if(!me)continue;
+        #ifndef HB_PRISM_V2
         const int x=GRID_X+(cell%GRID_COLS)*GRID_DX;
         const int y=GRID_Y+(cell/GRID_COLS)*GRID_DY;
+#endif
         const bool selected=i==menu->curEntry;
         if(selected)menuEntryEnsureIcon(me);
         else if(iconBudget>0&&menuEntryEnsureIcon(me))iconBudget--;
         const bool has_art=me->icon_gfx!=NULL;
         const uint8_t *art=has_art?me->icon_gfx:me->type==ENTRY_TYPE_FOLDER?folder_icon_large:invalid_icon_large;
         const ImageMode mode=has_art?me->icon_mode:IMAGE_MODE_RGB24;
+        #ifdef HB_PRISM_V2
+        const PrismCell tile=prismLayoutCell(&plan,cell/plan.columns,cell%plan.columns,selected);
+        const PrismRect r=tile.glass,ico=tile.icon,label=tile.title;
+        const bool rich=prismUiProfile()->depth>0;
+        glassPrismTile(r.x,r.y,r.w,r.h,plan.mode,selected,rich);
+        const uint32_t accent=selected?prismUiAccent(me):glassAccent();
+        if(art&&ico.w>2&&ico.h>2){
+            static const void *selected_art;
+            static int selected_entry=-1;
+            static float phase=1.f,velocity;
+            static uint64_t last;
+            int lift=0;
+            if(selected){
+                const uint64_t now=prismNow();
+                const bool changed=selected_entry!=i||selected_art!=art;
+                if(changed){phase=0.f;velocity=0.f;selected_entry=i;selected_art=art;}
+                const float speed=(float)prismUiProfile()->motion_speed/100.f;
+                const float delta=now>=last&&now-last<34 ? (float)(now-last)*.001f:.016f;
+                const float dt=delta*(.65f+.85f*speed);
+                if(speed>0.f && rich) {
+                    velocity+=((1.f-phase)*135.f-velocity*18.f)*dt;
+                    phase=clamp(phase+velocity*dt,0.f,1.14f);
+                    lift=(int)((1.f-phase)*prismMin(5,ico.h/9)*(float)prismUiProfile()->depth/100.f);
+                }
+                last=now;
+            }
+            const int iy=prismClamp(ico.y+lift,r.y+2,r.y+r.h-ico.h-1);
+            if(selected){
+                renderRoundQuad(ico.x-2,iy-2,ico.w+4,ico.h+4,8.f,accent);
+                renderRoundQuad(r.x+8,r.y+r.h-4,r.w-16,2,1.0f,(accent&0xffffffu)|0xcd000000u);
+            }
+            renderRoundedImage(art,256,256,ico.x,iy,ico.w,ico.h,prismMin(9,ico.w/6),
+                               mode==IMAGE_MODE_RGB24?RenderImageFormat_Rgb24:RenderImageFormat_Rgba32);
+        }
+        snprintf(text,sizeof(text),"%s%s%s",prismUiPinned(me)?"◆ ":"",me->starred?"★ ":"",me->name);
+        const unsigned font=plan.font<16?interuiregular14:interuiregular18;
+        DrawTextTruncate(font,label.x,label.y+label.h-3,MakeColor(235,246,255,255),text,label.w,"…");
+#else
         glassTile(x,y,GRID_W,GRID_H,selected);
         if(art){
             glassIconRim(x+31,y+11,88,88,selected);
@@ -400,11 +548,16 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
         }
         snprintf(text,sizeof(text),"%s%s",me->starred?themeCurrent.labelStarOnText:"",me->name);
         DrawTextTruncate(interuiregular18,x+11,y+123,themeCurrent.borderTextColor,text,128,"...");
+#endif
         if(!selected)continue;
         active=me;
         if(art)renderRoundedImage(art,256,256,941,115,256,256,7.0f,
                                   mode==IMAGE_MODE_RGB24?RenderImageFormat_Rgb24:RenderImageFormat_Rgba32);
+        #ifdef HB_PRISM_V2
+        DrawText(interuiregular14,912,94,(color_t){.abgr=accent},"PRISM  /  SELECTED");
+#else
         DrawText(interuiregular14,912,94,(color_t){.abgr=glassAccent()},"NS2x  /  LIQUID GLASS");
+#endif
         DrawTextTruncate(interuimedium30,910,422,themeCurrent.textColor,text,318,"...");
         if(me->type!=ENTRY_TYPE_FOLDER){
             snprintf(text,sizeof(text),"%s: %s",textGetString(StrId_AppInfo_Author),me->author);
@@ -414,6 +567,12 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
             if(me->abi_revision<NRO_ABI_CURRENT_REVISION)
                 DrawTextTruncate(interuiregular14,912,531,themeCurrent.attentionTextColor,
                                  textGetString(StrId_RecompileWarning),312,"...");
+#ifdef HB_PRISM_V2
+            glassTile(910,548,153,42,false);
+            glassTile(1072,548,152,42,false);
+            DrawText(interuiregular14,927,574,MakeColor(221,241,255,255),"ZL + X  App options");
+            DrawText(interuiregular14,1095,574,MakeColor(221,241,255,255),"–  Search");
+#endif
         }
     }
     return active;
@@ -697,7 +856,11 @@ void menuLoadFileassoc(void) {
 void menuStartup(void) {
     menuLoadFileassoc();
 
+    #ifdef HB_PRISM_V2
+    if(!menuRefreshBeginPath(rootPath))menuScan(rootPath);
+#else
     menuScan(rootPath);
+#endif
 
     menuStartupCommon();
 }
@@ -1150,8 +1313,17 @@ void menuLoop(void) {
 #ifdef __SWITCH2__
             if(menuUseGlassGrid()){
                 menuOrgDrawShelf(menu);
+#ifdef HB_PRISM_V2
+                if(menuRefreshBusy())
+                    DrawText(interuimedium20,330,348,themeCurrent.textColor,"Indexing installed apps…");
+                else if(prismUiQuery()[0])
+                    DrawText(interuimedium20,330,348,themeCurrent.textColor,"No matches. Press – to edit the search.");
+                else if(menuOrgActiveGroup())
+                    DrawText(interuimedium20,330,348,themeCurrent.textColor,"Stack empty. Press ZL + X to organize an app.");
+#else
                 if(menuOrgActiveGroup())
                     DrawText(interuimedium20,330,348,themeCurrent.textColor,"Stack empty. Press B, select an app, then press R3.");
+#endif
                 else if(orgHidden())
                     DrawText(interuimedium20,330,348,themeCurrent.textColor,"No apps here. Press L3 to show folders.");
                 else DrawTextFromLayout(ThemeLayoutId_InfoMsg,themeCurrent.textColor,textGetString(StrId_NoAppsFound_Msg));
@@ -1296,6 +1468,16 @@ void menuLoop(void) {
         if(!menuIsMsgBoxOpen()){
             menuStartDraw(menu);
             menuOrgDrawPicker();
+#ifdef HB_PRISM_V2
+            prismUiDraw();
+            if(launch_path[0]){
+                const float t=clamp((float)(prismNow()-launch_start)/(float)launch_motion_ms,0.f,1.f);
+                const uint32_t fade=(uint32_t)(t*t*181.f)<<24;
+                renderRect(0,0,1280,720,fade|0x130c07u);
+                glassBrandMark(611,310,58);
+                DrawText(interuimedium20,563,401,MakeColor(242,247,255,255),"Opening app…");
+            }
+#endif
         }
     }
 #endif

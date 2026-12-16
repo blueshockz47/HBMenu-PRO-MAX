@@ -1,4 +1,9 @@
+#ifndef MENU_REFRESH_HOST_TEST
 #include "common.h"
+#endif
+#include "menu-refresh.h"
+#include <stdatomic.h>
+#include <errno.h>
 #ifdef __SWITCH2__
 #include "../switch2/org_menu.h"
 #endif
@@ -92,11 +97,11 @@ static int menuEntryCmp(const void *p1, const void *p2) {
     const menuEntry_s* lhs = *(menuEntry_s**)p1;
     const menuEntry_s* rhs = *(menuEntry_s**)p2;
 
-    if(lhs->type == rhs->type)
-        return strcasecmp(lhs->name, rhs->name);
-    if(lhs->type == ENTRY_TYPE_FOLDER)
-        return -1;
-    return 1;
+    bool lhs_folder = lhs->type == ENTRY_TYPE_FOLDER;
+    bool rhs_folder = rhs->type == ENTRY_TYPE_FOLDER;
+    if (lhs_folder != rhs_folder) return lhs_folder ? -1 : 1;
+    int by_name = strcasecmp(lhs->name, rhs->name);
+    return by_name ? by_name : strcmp(lhs->path, rhs->path);
 }
 
 static void menuSort(void) {
@@ -135,7 +140,7 @@ static void menuSort(void) {
         *pp = list[i];
         pp = &(*pp)->next;
     }
-    m->lastEntry = list[nEntries-1];
+    m->lastEntry = nEntriesNoStar ? list[nEntriesNoStar-1] : listStar[nEntriesStar-1];
     *pp = NULL;
 
     free(list);
@@ -143,6 +148,7 @@ static void menuSort(void) {
 }
 
 void menuReorder (void) {
+    menuRefreshCancel();
     s_curMenu = !s_curMenu;
     menuSort();
     s_curMenu = !s_curMenu;
@@ -150,6 +156,8 @@ void menuReorder (void) {
 }
 
 int menuScan(const char* target) {
+    /* target may point into the live menu but never into refresh scratch. */
+    menuRefreshCancel();
     int pos;
     char dirsep[8];
 
@@ -234,6 +242,7 @@ int menuScan(const char* target) {
 }
 
 int themeMenuScan(const char* target) {
+    menuRefreshCancel();
     menuClear();
     if (chdir(target) < 0) return 1;
     if (getcwd(s_menu[!s_curMenu].dirname, PATH_MAX+1) == NULL)
@@ -306,6 +315,7 @@ int themeMenuScan(const char* target) {
 }
 
 int menuFileassocScan(const char* target) {
+    menuRefreshCancel();
     menuFileassocClear();
     if (chdir(target) < 0) return 1;
     if (getcwd(s_menuFileassoc[!s_curMenuFileassoc].dirname, PATH_MAX+1) == NULL)
@@ -336,5 +346,166 @@ int menuFileassocScan(const char* target) {
     // Swap the menu and clear the previous menu
     s_curMenuFileassoc = !s_curMenuFileassoc;
     menuFileassocClear();
+    return 0;
+}
+
+/* Only inventory runs off-main. libconfig/PhysFS, theme layout, icon buffers
+ * and devkit graphics aliases are consumed exclusively on the main thread. */
+enum { REFRESH_SCAN_MAX = 4096, REFRESH_LOAD_BATCH = 3 };
+typedef struct {
+    char *name;
+    bool folder;
+} RefreshRecord;
+static struct {
+    thrd_t thread;
+    bool busy;
+    bool joined;
+    bool failed;
+    atomic_bool done;
+    atomic_bool cancel;
+    char dirname[PATH_MAX+1];
+    RefreshRecord records[REFRESH_SCAN_MAX];
+    size_t count, next;
+} s_refresh;
+
+static bool refreshPath(char *out, size_t size, const char *name) {
+    size_t n = strlen(s_refresh.dirname);
+    int len = snprintf(out, size, "%s%s%s", s_refresh.dirname,
+        n && s_refresh.dirname[n-1] == '/' ? "" : "/", name);
+    return len >= 0 && (size_t)len < size;
+}
+
+static int refreshInventory(void *unused) {
+    (void)unused;
+    DIR *dir = opendir(s_refresh.dirname);
+    if (!dir) s_refresh.failed = true;
+    if (dir) {
+        while (!atomic_load_explicit(&s_refresh.cancel, memory_order_relaxed)) {
+            errno = 0;
+            struct dirent *entry = readdir(dir);
+            if (!entry) {
+                if (errno) s_refresh.failed = true;
+                break;
+            }
+            if (entry->d_name[0] == '.') continue;
+            bool folder;
+#ifdef _DIRENT_HAVE_D_TYPE
+            if (entry->d_type == DT_UNKNOWN) continue; /* same as menuScan */
+            folder = entry->d_type != DT_REG;
+#else
+            char path[PATH_MAX+1];
+            struct stat st;
+            if (!refreshPath(path, sizeof(path), entry->d_name) || stat(path, &st) != 0) continue;
+            folder = !S_ISREG(st.st_mode);
+#endif
+            if (s_refresh.count == REFRESH_SCAN_MAX) {
+                s_refresh.failed = true;
+                break;
+            }
+            size_t len = strlen(entry->d_name);
+            char *name = malloc(len + 1);
+            if (!name) {
+                s_refresh.failed = true;
+                break;
+            }
+            memcpy(name, entry->d_name, len + 1);
+            s_refresh.records[s_refresh.count++] = (RefreshRecord){name, folder};
+        }
+        closedir(dir);
+    }
+    atomic_store_explicit(&s_refresh.done, true, memory_order_release);
+    return 0;
+}
+
+bool menuRefreshBegin(void) {
+    return menuRefreshBeginPath(menuGetCurrent()->dirname);
+}
+
+bool menuRefreshBeginPath(const char *current) {
+    if (s_refresh.busy || !menuTransportIdle()) return false;
+    if (!current || !*current || strlen(current) >= sizeof(s_refresh.dirname)) return false;
+    /* Relative paths would resolve against a process cwd shared by all threads. */
+    const char *colon = strchr(current, ':');
+    if (*current != '/' && (!colon || colon[1] != '/')) return false;
+    snprintf(s_refresh.dirname, sizeof(s_refresh.dirname), "%s", current);
+    menuClear();
+    s_refresh.count = s_refresh.next = 0;
+    s_refresh.failed = s_refresh.joined = false;
+    atomic_store(&s_refresh.cancel, false);
+    atomic_store(&s_refresh.done, false);
+    if (thrd_create(&s_refresh.thread, refreshInventory, NULL) != thrd_success) return false;
+    s_refresh.busy = true;
+    return true;
+}
+
+bool menuRefreshBusy(void) {
+    return s_refresh.busy;
+}
+
+static void refreshCleanup(void) {
+    for (size_t i = 0; i < s_refresh.count; ++i) {
+        free(s_refresh.records[i].name);
+        s_refresh.records[i].name = NULL;
+    }
+    s_refresh.busy = false;
+    s_refresh.count = s_refresh.next = 0;
+}
+
+void menuRefreshCancel(void) {
+    if (!s_refresh.busy) return;
+    if (!s_refresh.joined) {
+        int result;
+        atomic_store(&s_refresh.cancel, true);
+        thrd_join(s_refresh.thread, &result);
+    }
+    menuClear();
+    refreshCleanup();
+}
+
+int menuRefreshPoll(void) {
+    if (!s_refresh.busy) return 0;
+    if (!menuTransportIdle()) {
+        menuRefreshCancel();
+        return -1;
+    }
+    if (!s_refresh.joined) {
+        if (!atomic_load_explicit(&s_refresh.done, memory_order_acquire)) return 1;
+        int result;
+        thrd_join(s_refresh.thread, &result);
+        s_refresh.joined = true;
+        if (s_refresh.failed) {
+            menuRefreshCancel();
+            return -1;
+        }
+    }
+
+    for (size_t i = 0; i < REFRESH_LOAD_BATCH && s_refresh.next < s_refresh.count; ++i) {
+        const RefreshRecord *record = &s_refresh.records[s_refresh.next++];
+        MenuEntryType type = record->folder ? ENTRY_TYPE_FOLDER :
+            (strcasecmp(getExtension(record->name), ".nro")==0 ? ENTRY_TYPE_FILE : ENTRY_TYPE_FILE_OTHER);
+        menuEntry_s *entry = menuCreateEntry(type);
+        if (!entry) {
+            menuRefreshCancel();
+            return -1;
+        }
+        if (refreshPath(entry->path, sizeof(entry->path), record->name) &&
+                menuEntryLoad(entry, record->name, false, true)) menuAddEntry(entry);
+        else menuDeleteEntry(entry, false);
+    }
+    if (s_refresh.next < s_refresh.count) return 1;
+
+    menu_s *next = &s_menu[!s_curMenu];
+    if (chdir(s_refresh.dirname) != 0) {
+        menuRefreshCancel();
+        return -1;
+    }
+    snprintf(next->dirname, sizeof(next->dirname), "%s", s_refresh.dirname);
+    menuSort();
+    s_curMenu = !s_curMenu;
+    menuClear();
+    refreshCleanup();
+#ifdef __SWITCH2__
+    menuOrgInvalidate();
+#endif
     return 0;
 }

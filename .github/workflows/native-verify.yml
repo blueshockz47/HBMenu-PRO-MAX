@@ -1,0 +1,28 @@
+name: Verify Switch 2 build
+on:
+  workflow_dispatch:
+  push:
+    branches: ['development/prism-glass-v2']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run Prism host regressions
+        run: bash tests/prism_host.sh
+      - run: python3 tools/ci/bootstrap-sdk.py "$RUNNER_TEMP/hbmenu-native-sdk"
+      - name: Compile and validate the NRO envelope
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/hbmenu-native-sdk"
+          export DEVKITPRO="$sdk/root/opt/devkitpro" DEVKITA64="$sdk/root/opt/devkitpro/devkitA64"
+          export PATH="$sdk/host/usr/bin:$DEVKITPRO/tools/bin:$DEVKITA64/bin:$PATH"
+          export C_INCLUDE_PATH="$DEVKITPRO/portlibs/switch/include/freetype2:$DEVKITPRO/portlibs/switch/include/harfbuzz:$DEVKITPRO/portlibs/switch/include/libpng16"
+          make -j2 -f switch2/Makefile
+          sha256sum build/nro/nro/hbmenu.nro
+          python3 -c 'from pathlib import Path; p=Path("build/nro/nro/hbmenu.nro").read_bytes(); assert p[16:20]==b"NRO0"; assert p[int.from_bytes(p[24:28],"little"):][:4]==b"ASET"'

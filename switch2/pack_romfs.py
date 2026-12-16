@@ -20,10 +20,11 @@ def main() -> None:
             if not path.is_file():
                 continue
             vector = vectors / (path.stem + ".svg")
-            if path.suffix == ".bin" and vector.is_file():
-                archive.write(vector, vector.name)
-            else:
-                archive.write(path, path.name)
+            source = vector if path.suffix == ".bin" and vector.is_file() else path
+            record = zipfile.ZipInfo(source.name, (2026, 12, 14, 0, 0, 0))
+            record.create_system = 3
+            record.external_attr = 0o100644 << 16
+            archive.writestr(record, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=8)
 
 
 if __name__ == "__main__":

@@ -106,3 +106,7 @@ If you enjoy HBmenu-PRO MAX and the other SwitchNest homebrew projects, you can 
 **Made by [blueshockz47](https://github.com/blueshockz47)**
 
 </div>
+
+## Prism Glass development
+
+The `development/prism-glass-v2` branch is the v2.0 hardware candidate source. See [what changed](release-notes/PRISM-V2.md), the [Switch 2 acceptance checklist](release-notes/PRISM-HARDWARE.md) and [exact stable recovery](release-notes/V1-RECOVERY.md). The published v1.0.0-Stable release remains unchanged; do not install this branch as a loader update.

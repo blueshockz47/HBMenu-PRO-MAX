@@ -5,6 +5,7 @@
 #include "../switch2/liquid_glass.h"
 #include "../switch2/render.h"
 #include "../switch2/glass_grid.h"
+#include "../switch2/prism_layout.h"
 #include "../switch2/start_layout.h"
 #include "../switch2/footer_layout.h"
 #include <assert.h>
@@ -14,7 +15,8 @@
 
 enum { W=1280,H=720 };
 static uint8_t frame[H][W][3], first[H][W][3];
-static unsigned calls, glass_count;
+static unsigned calls, glass_count, invalidations;
+void renderForgetImage(const void *p){assert(p);invalidations++;}
 static float sat(float x){return fmaxf(0.f,fminf(1.f,x));}
 static float sm(float a,float b,float x){float q=sat((x-a)/(b-a));return q*q*(3-2*q);}
 static float sample(const uint8_t *rgb,int w,int h,float x,float y,int c){
@@ -107,9 +109,99 @@ static void ppm(const char *file)
     fprintf(f,"P6\n%d %d\n255\n",W,H);
     assert(fwrite(frame,sizeof(frame),1,f)==1&&fclose(f)==0);
 }
+static unsigned signature(void){
+    unsigned hash=2166136261u;
+    for(int y=0;y<H;y+=7)for(int x=0;x<W;x+=7)for(int c=0;c<3;c++)
+        hash=(hash^frame[y][x][c])*16777619u;
+    return hash;
+}
+static void prism_style(void){
+    const char *names[]={"Prism Glass","OLED Black","Titanium","Midnight Blue","Emerald Glass","Amber Glass","Cyberpunk","Arctic White"};
+    unsigned paint[8];
+    for(int k=0;k<8;k++){
+        prismGlassApply(k,55,35,0,true);
+        assert(!strcmp(glassPaletteName(),names[k]));
+        glassBackdrop();
+        paint[k]=signature();
+        for(int j=0;j<k;j++)assert(paint[k]!=paint[j]);
+    }
+    unsigned wait=invalidations;
+    static uint8_t rgb[72][108][3];
+    for(int y=0;y<72;y++)for(int x=0;x<108;x++){
+        rgb[y][x][0]=x%3==0?250:17;
+        rgb[y][x][1]=(3*x+y)%255;
+        rgb[y][x][2]=y%4==0?221:22;
+    }
+    assert(!prismGlassSetWallpaperRgb(&rgb[0][0][0],108,72,17));
+    assert(prismGlassSetWallpaperRgb(&rgb[0][0][0],108,72,108*3));
+    assert(invalidations>wait);
+    glassBackdrop();
+    unsigned with_wallpaper=signature();
+    assert(paint[7]!=with_wallpaper);
+    memset(rgb,0,sizeof(rgb));
+    glassBackdrop();
+    assert(with_wallpaper==signature());  /* caller memory isn't retained */
+    prismGlassApply(7,55,90,0,true);
+    glassBackdrop();
+    assert(with_wallpaper!=signature());
+    prismGlassClearWallpaper();
+    glassBackdrop();
+    assert(paint[7]==signature());
+    for(int mode=0;mode<PrismLayoutModeCount;mode++){
+        PrismLayout layout=prismLayoutBuild(mode,100,(PrismRect){29,59,815,548});
+        prismGlassApply(0,55,35,0,true);
+        calls=glass_count=0;
+        glassBackdrop();
+        for(int y=0;y<layout.rows;y++)for(int x=0;x<layout.columns;x++){
+            PrismRect p=prismLayoutCell(&layout,y,x,x==0&&y==0).glass;
+            glassPrismTile(p.x,p.y,p.w,p.h,mode,x==0&&y==0,true);
+        }
+        assert(calls<135&&glass_count>0);
+        prismGlassApply(0,55,35,0,false);
+        glass_count=0;
+        PrismRect p=prismLayoutCell(&layout,0,0,true).glass;
+        glassPrismTile(p.x,p.y,p.w,p.h,mode,true,true);
+        assert(glass_count==0); /* global fallback cannot call refraction */
+    }
+    prismGlassApply(0,32,35,100,true);
+    glassBackdrop();
+    prismGlassSetFrameTime(0);
+    glassPrismTile(55,55,130,100,0,true,true);
+    memcpy(first,frame,sizeof(first));
+    glassBackdrop();
+    prismGlassSetFrameTime(300);
+    glassPrismTile(55,55,130,100,0,true,true);
+    assert(memcmp(first,frame,sizeof(first)));
+    puts("PASS: eight Prism palettes, constrained wallpaper cache, blur, fallback and timed bevel.");
+}
+static void prism_previews(const char *output){
+    prismGlassApply(0,55,35,0,true);
+    for(int mode=0;mode<PrismLayoutModeCount;mode++){
+        PrismLayout layout=prismLayoutBuild(mode,100,(PrismRect){29,59,815,548});
+        glassBackdrop();
+        glassGridDetails();
+        glassBrandMark(29,13,31);
+        glassTabDock(22,651,1236,62);
+        for(int y=0;y<layout.rows;y++)for(int x=0;x<layout.columns;x++){
+            bool active=x==0&&y==0;
+            PrismCell item=prismLayoutCell(&layout,y,x,active);
+            PrismRect p=item.glass, art=item.icon, caption=item.title;
+            glassPrismTile(p.x,p.y,p.w,p.h,mode,active,true);
+            if(art.w>=20){
+                glassIconRim(art.x,art.y,art.w,art.h,active);
+                renderRoundQuad(art.x,art.y,art.w,art.h,6.f,0xe0302020u|(uint32_t)((x+2)*12));
+                glassBrandMark(art.x+art.w/4,art.y+art.h/4,art.w/2);
+            }
+            renderRoundQuad(caption.x+3,caption.y+caption.h/2,caption.w*2/3,2,1.0f,0x806dc5e9u);
+        }
+        char path[512];
+        int n=snprintf(path,sizeof(path),"%s/prism-layout-%d.ppm",output,mode);
+        assert(n>0&&n<(int)sizeof(path));ppm(path);
+    }
+}
 int main(int argc,char **argv)
 {
-    assert(argc==4);
+    assert(argc==4||argc==5);
     assert(!strcmp(glassPaletteName(),"Amber"));
     grid();
     assert(calls<96&&glass_count>=20);
@@ -132,5 +224,7 @@ int main(int argc,char **argv)
     }
     ppm(argv[3]);
     glassDialog(520,240,240,240,160,true,NAN);
+    prism_style();
+    if(argc==5)prism_previews(argv[4]);
     puts("PASS: layered glass geometry, smooth corners, focus, OLED blacks, palette differences, determinism and bounded draw count");
 }

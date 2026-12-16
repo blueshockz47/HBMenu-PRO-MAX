@@ -92,14 +92,28 @@ const char *perfSummary(void) {
     return perf.summary;
 }
 
+#ifdef HB_PRISM_V2
+static int prism_overlay;
+void perfOverlayToggle(void){prism_overlay=!prism_overlay;}
+int perfOverlayVisible(void){return prism_overlay;}
+#endif
 void perfDrawOverlay(void) {
-#ifdef HBMENU_PERF_OVERLAY
-    const color_t yellow = MakeColor(255, 255, 0, 255);
+#if defined(HBMENU_PERF_OVERLAY) || defined(HB_PRISM_V2)
+#ifdef HB_PRISM_V2
+    if(!prism_overlay)return;
+#endif
+    const color_t yellow = MakeColor(255, 232, 133, 255);
     char counter[48];
     snprintf(counter, sizeof(counter), "frame %llu  %.1f fps",
              (unsigned long long)perf.frame_number, perf.fps);
+#ifdef HB_PRISM_V2
+    renderRoundQuad(20,568,848,32,8.f,0xeb241508u);
+    DrawText(interuiregular14, 33, 590, yellow, counter);
+    if(perf.summary[0])DrawTextTruncate(interuiregular14, 240, 590, yellow, perf.summary,610,"…");
+#else
     DrawText(interuiregular14, 8, 14, yellow, counter);
     if (perf.summary[0])
         DrawText(interuiregular14, 200, 22, yellow, perf.summary);
+#endif
 #endif
 }

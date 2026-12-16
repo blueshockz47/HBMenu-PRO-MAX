@@ -34,5 +34,9 @@ const char *perfSummary(void);
 /* Draws a frame counter (frame number and fps) at the top left and the
  * summary at the top centre (HBMENU_PERF_OVERLAY builds). */
 void perfDrawOverlay(void);
+#ifdef HB_PRISM_V2
+void perfOverlayToggle(void);
+int perfOverlayVisible(void);
+#endif
 
 #endif

@@ -4,6 +4,9 @@
 #include "../switch2/footer_layout.h"
 #include "../switch2/transfer.h"
 #include "../switch2/org_menu.h"
+#ifdef HB_PRISM_V2
+#include "../switch2/prism_ui.h"
+#endif
 #endif
 
 #define TAP_MOVEMENT_GAP 20
@@ -20,6 +23,10 @@ static menu_s *gridTouchList;
 static bool gridGesture, gridTouchCancelled;
 static bool org_finger, org_tap, start_finger, transfer_finger;
 static int org_x,org_y;
+#ifdef HB_PRISM_V2
+static bool prism_finger;
+static PrismLayoutMode tap_mode;
+#endif
 #endif
 
 void touchInit(void) {
@@ -74,10 +81,17 @@ void handleTouch(menu_s* menu) {
     hidGetTouchScreenStates(&touch, 1);
 
 #ifdef __SWITCH2__
-    if(menuOrgPickerOpen() || menuStartIsOpen() || hbTransferShowing() || org_finger){
+    if(menuOrgPickerOpen() || menuStartIsOpen() || hbTransferShowing() || org_finger
+#ifdef HB_PRISM_V2
+       || prismUiModal()
+#endif
+      ){
         touchInfo.gestureInProgress=false;
         if(!org_finger&&touch.count==1){
             org_finger=org_tap=true;start_finger=menuStartIsOpen();transfer_finger=hbTransferShowing();org_x=touch.touches[0].x;org_y=touch.touches[0].y;
+#ifdef HB_PRISM_V2
+            prism_finger=prismUiModal();
+#endif
         }else if(org_finger&&touch.count){
             if(touch.count!=1||abs((int)touch.touches[0].x-org_x)>TAP_MOVEMENT_GAP||
                abs((int)touch.touches[0].y-org_y)>TAP_MOVEMENT_GAP)org_tap=false;
@@ -85,6 +99,9 @@ void handleTouch(menu_s* menu) {
             if(org_tap){
                 if(transfer_finger&&hbTransferShowing())hbTransferTouch(org_x,org_y);
                 else if(start_finger&&menuStartIsOpen())menuStartTouch(menu,org_x,org_y);
+                #ifdef HB_PRISM_V2
+                else if(prism_finger&&prismUiModal())prismUiTap(menu,org_x,org_y);
+#endif
                 else if(!start_finger&&menuOrgPickerOpen())menuOrgPickerTap(menu,org_x,org_y);
             }
             org_finger=false;
@@ -109,7 +126,12 @@ void handleTouch(menu_s* menu) {
 #ifdef __SWITCH2__
         gridTouchList=menu;
         gridTouchCancelled=false;
+        #ifdef HB_PRISM_V2
+        const PrismLayout plan=prismUiLayout();tap_mode=plan.mode;
+        gridGesture=menuUseGlassGrid()&&!menuIsMsgBoxOpen()&&prismContains(plan.area,touch.touches[0].x,touch.touches[0].y);
+#else
         gridGesture=menuUseGlassGrid()&&!menuIsMsgBoxOpen()&&gridInBounds(touch.touches[0].x,touch.touches[0].y);
+#endif
 #endif
     }
     // On touch moving.
@@ -147,15 +169,32 @@ void handleTouch(menu_s* menu) {
             gridGesture=false;
             if(gridTouchCancelled || menu!=gridTouchList || !menuUseGlassGrid() || menuIsMsgBoxOpen() || !menuGridCount(menu))
                 return;
+            #ifdef HB_PRISM_V2
+            const PrismLayout plan=prismUiLayout();
+            if(tap_mode!=plan.mode)return;
+#endif
             if(touchInfo.isTap){
+#ifdef HB_PRISM_V2
+                const int idx=prismLayoutHit(&plan,menuGridCount(menu),menu->gridTop,x2,y2);
+#else
                 const int idx=gridHit(menuGridCount(menu),menu->gridTop,x2,y2);
+#endif
                 if(idx>=0){
                     if(idx==menu->curEntry)menuHandleAButton();
-                    else menu->curEntry=idx;
+                    else {
+                        menu->curEntry=idx;
+#ifdef HB_PRISM_V2
+                        prismUiAudioClick(false);
+#endif
+                    }
                 }
             }else{
                 const int rows=gridSwipeRows(x1-x2,y1-y2);
+                #ifdef HB_PRISM_V2
+                if(rows)prismLayoutScroll(&plan,menuGridCount(menu),rows,&menu->curEntry,&menu->gridTop);
+#else
                 if(rows)gridScroll(menuGridCount(menu),rows,&menu->curEntry,&menu->gridTop);
+#endif
             }
             return;
         }
@@ -206,6 +245,11 @@ void handleTouch(menu_s* menu) {
                 // Star Button
 #ifdef __SWITCH2__
                 else if (menuUseGlassGrid()) {
+#ifdef HB_PRISM_V2
+                    if(x1>=910&&x1<1063&&y1>=548&&y1<590&&menuGridCount(menu))prismUiOpenApp(menu);
+                    else if(x1>=1072&&x1<1224&&y1>=548&&y1<590)prismUiFind(menu);
+                    else
+#endif
                     if (footerXHit(x1,y1))menuHandleXButton();
                 }
 #endif

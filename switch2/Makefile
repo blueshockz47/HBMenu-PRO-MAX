@@ -24,7 +24,7 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libounce/switch2_rules
 
-APP_VERSION	:=	3.6.1
+APP_VERSION	:=	2.0.0
 APP_TITLE	:=	HBmenu-PRO MAX
 APP_AUTHOR	:=	switchbrew
 
@@ -46,14 +46,14 @@ ARCH	:=	$(SWITCH2_CPU) -mtp=soft -fPIE
 PKGS	:=	libconfig libturbojpeg freetype2 physfs
 
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections -fdata-sections \
-			$(ARCH) $(DEFINES) -DHBMENU_FTP_AUTH -DNS2USB_BUFFER_MIB=4 -DNS2USB_RX_MIB=8 -DNS2USB_COALESCE_MIB=8 `$(PREFIX)pkg-config --cflags $(PKGS)`
+			$(ARCH) -ffile-prefix-map=$(TOPDIR)=. -ffile-prefix-map=$(DEVKITPRO)=/opt/devkitpro $(DEFINES) -DHBMENU_FTP_AUTH -DHB_PRISM_V2 -DNS2USB_BUFFER_MIB=4 -DNS2USB_RX_MIB=8 -DNS2USB_COALESCE_MIB=8 `$(PREFIX)pkg-config --cflags $(PKGS)`
 
 CFLAGS	+=	$(INCLUDE) -D__SWITCH__ -DVERSION=\"v$(APP_VERSION)\"
 
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map),--build-id=0x$(shell python3 $(TOPDIR)/switch2/build_id.py)
 
 LIBS	:= -lvulkan `$(PREFIX)pkg-config --libs $(PKGS)` -lnx
 

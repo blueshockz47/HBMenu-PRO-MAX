@@ -10,6 +10,12 @@
 #include "../switch2/liquid_glass.h"
 #include "../switch2/org_menu.h"
 #include "../switch2/transfer.h"
+#ifdef HB_PRISM_V2
+#include "../switch2/prism_ui.h"
+#include "../common/menu-refresh.h"
+bool menuPrismFrame(void);
+bool menuPrismInputPending(void);
+#endif
 #endif
 #include "nx_graphics.h"
 #include "nx_touch.h"
@@ -104,7 +110,11 @@ int main(int argc, char **argv)
     if (R_SUCCEEDED(rc)) {
         menuStartupPath();
 #ifdef __SWITCH2__
+        #ifdef HB_PRISM_V2
+        prismUiInit();
+#else
         glassPaletteLoad();
+#endif
 #endif
     }
 
@@ -233,6 +243,10 @@ int main(int argc, char **argv)
         }
     }
 
+#ifdef HB_PRISM_V2
+    menuRefreshCancel();
+    prismUiShutdown();
+#endif
     if (!error_screen) {
         graphicsExit();
     }
@@ -281,6 +295,21 @@ bool menuUpdate(void) {
     ThemeLayoutObject *layoutobj = &themeCurrent.layoutObjects[ThemeLayoutId_MenuListTiles];
     int entries_count = layoutobj->posEnd[0];
 
+#ifdef HB_PRISM_V2
+    if(menuPrismFrame())return false;
+    menu=menuGetCurrent();
+    if(prismUiModal()){
+        handleTouch(menu);
+        if(!prismUiModal())return false;
+        if(down&HidNpadButton_B)prismUiInput(menu,PRISM_INPUT_BACK);
+        else if(down&HidNpadButton_A)prismUiInput(menu,PRISM_INPUT_OK);
+        else if(down&HidNpadButton_AnyUp)prismUiInput(menu,PRISM_INPUT_UP);
+        else if(down&HidNpadButton_AnyDown)prismUiInput(menu,PRISM_INPUT_DOWN);
+        else if(down&HidNpadButton_AnyLeft)prismUiInput(menu,PRISM_INPUT_LEFT);
+        else if(down&HidNpadButton_AnyRight)prismUiInput(menu,PRISM_INPUT_RIGHT);
+        return false;
+    }
+#endif
 #ifdef __SWITCH2__
     if(padGetButtonsDown(&g_pad)&HidNpadButton_Plus){
         menuOpenFtpShortcut();
@@ -320,6 +349,9 @@ bool menuUpdate(void) {
     }
 #endif
     handleTouch(menu);
+#ifdef HB_PRISM_V2
+    if(menuPrismInputPending()||menuGetCurrent()!=menu||prismUiModal())return exitflag;
+#endif
 
 #ifdef __SWITCH2__
     if(menuUseGlassGrid()&&(menuOrgPickerOpen()||menuStartIsOpen()))return exitflag;
@@ -330,10 +362,28 @@ bool menuUpdate(void) {
         }
         const u64 bumpers=HidNpadButton_L|HidNpadButton_R;
         if((padGetButtons(&g_pad)&bumpers)==bumpers && (down&bumpers)){
-            glassPaletteCycle();return exitflag;
+            #ifdef HB_PRISM_V2
+            prismUiCycleTheme();
+#else
+            glassPaletteCycle();
+#endif
+            return exitflag;
         }
         if(down&HidNpadButton_StickL){menuOrgToggleFolders(menu);return exitflag;}
-        if(down&HidNpadButton_StickR){menuOrgOpenPicker(menu);return exitflag;}
+        if(down&HidNpadButton_StickR){
+#ifdef HB_PRISM_V2
+            prismUiCycleLayout(menu);
+#else
+            menuOrgOpenPicker(menu);
+#endif
+            return exitflag;
+        }
+#ifdef HB_PRISM_V2
+        if((padGetButtons(&g_pad)&HidNpadButton_ZL)&&(down&HidNpadButton_X)){
+            prismUiOpenApp(menu);return exitflag;
+        }
+        if(down&HidNpadButton_Minus){prismUiFind(menu);return exitflag;}
+#endif
         if(down&HidNpadButton_L){menuOrgTabStep(menu,-1);return exitflag;}
         if(down&HidNpadButton_R){menuOrgTabStep(menu,+1);return exitflag;}
     }
@@ -353,6 +403,9 @@ bool menuUpdate(void) {
         return exitflag;
     }
 
+#ifdef HB_PRISM_V2
+    if(down&(HidNpadButton_X|HidNpadButton_A))prismUiAudioClick((down&HidNpadButton_A)!=0);
+#endif
     if (down & HidNpadButton_Y)
     {
         launchMenuNetloaderTask();
@@ -385,14 +438,27 @@ bool menuUpdate(void) {
             int n=menuGridCount(menu);
             if(!n||menuIsMsgBoxOpen())return exitflag;
             int dx=0,dy=0;
-            if(down&HidNpadButton_ZL)dy=-GRID_ROWS;
-            else if(down&HidNpadButton_ZR)dy=GRID_ROWS;
+#ifdef HB_PRISM_V2
+            const PrismLayout plan=prismUiLayout();
+            const int pageRows=plan.rows;
+#else
+            const int pageRows=GRID_ROWS;
+#endif
+            if(down&HidNpadButton_ZL)dy=-pageRows;
+            else if(down&HidNpadButton_ZR)dy=pageRows;
             else if(down&HidNpadButton_AnyUp)dy=-1;
             else if(down&HidNpadButton_AnyDown)dy=1;
             else if(down&HidNpadButton_AnyLeft)dx=-1;
             else if(down&HidNpadButton_AnyRight)dx=1;
+            #ifdef HB_PRISM_V2
+            const int old=menu->curEntry;
+            menu->curEntry=prismLayoutMove(&plan,n,old,dx,dy);
+            menu->gridTop=prismLayoutReveal(&plan,n,menu->curEntry,menu->gridTop);
+            if(old!=menu->curEntry)prismUiAudioClick(false);
+#else
             menu->curEntry=gridMove(n,menu->curEntry,dx,dy);
             menu->gridTop=gridReveal(n,menu->curEntry,menu->gridTop);
+#endif
             return exitflag;
         }
 #endif
