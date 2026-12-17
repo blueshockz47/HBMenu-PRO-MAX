@@ -6,13 +6,13 @@
 
 **A modern homebrew menu for Nintendo Switch 2, built for KaiHEN.**
 
-Liquid Glass-inspired interface · App organization · USBDirect · Zilla FTP
+Liquid Glass-inspired interface · Custom layouts · USBDirect · Zilla FTP
 
 [![Latest release](https://img.shields.io/github/v/release/blueshockz47/HBMenu-PRO-MAX?label=Release)](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/blueshockz47/HBMenu-PRO-MAX/total?label=Downloads)](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](release-notes/LICENSES.md)
 
-[**Download v1.0.0-Stable**](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable) · [Installation guide](release-notes/START-HERE.md) · [Report an issue](https://github.com/blueshockz47/HBMenu-PRO-MAX/issues)
+[**Download v1.0.1**](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.1) · [Installation](#installation) · [Report an issue](https://github.com/blueshockz47/HBMenu-PRO-MAX/issues)
 
 </div>
 
@@ -20,55 +20,62 @@ Liquid Glass-inspired interface · App organization · USBDirect · Zilla FTP
 
 HBmenu-PRO MAX is a customized Nintendo Switch 2 homebrew launcher based on **nx-hbmenu**, with a redesigned interface and integrated local file-transfer tools. It keeps homebrew browsing simple while offering useful controls directly from the Start menu.
 
-## Features
+## What's new in v1.0.1
 
-- **Modern interface** — Liquid Glass-inspired app grid, custom Prism branding, themes, and clearer navigation hints.
-- **Organize your apps** — Category dock, manual categorization, and folder visibility controls.
-- **Homebrew discovery** — Find supported `.nro` apps in `/switch/` and standard app subfolders.
-- **USBDirect** — Transfer files through a supported USB-C connection with on-screen controls.
-- **Zilla FTP** — Access your microSD card from another device on a trusted local network.
-- **Retained preferences** — Existing themes, categories, and visibility settings remain available.
+Prism Glass interface refresh, with a cleaner launcher and a more consistent visual layout.
+
+- **Appearance** — Arctic White and Glass Grid as the default presentation, with refreshed red, blue and yellow Prism branding.
+- **Library views** — Glass Grid, Cover Flow, Showcase and Compact List; cycle layouts with R3.
+- **Cleaner navigation** — Aligned app counter and controller hints, streamlined settings and app options, and dedicated favorite controls.
+- **Start menu** — Refined tool layout with USBDirect, Zilla FTP and NetLoader.
+
+## Core features
+
+- Liquid Glass-inspired interface, original NRO app icons and selectable themes.
+- Discover homebrew apps in standard `/switch/` locations.
+- Integrated USBDirect and Zilla FTP for local file transfers.
+- Controller-friendly application browsing and appearance customization.
 
 ## Screenshots
 
 <div align="center">
 
-<img src="2026121415371700-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 1" width="85%">
+<img src="2026121702574700-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 1" width="85%">
 
-<img src="2026121415375400-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 2" width="85%">
+<img src="2026121702580400-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 2" width="85%">
 
-<img src="2026121415381900-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 3" width="85%">
+<img src="2026121702582500-F7C842DDF96D6F312ACF26CAB70CC718L.jpg" alt="HBmenu-PRO MAX screenshot 3" width="85%">
 
 </div>
 
 ## Installation
 
-1. Download the **Install ZIP** from [v1.0.0-Stable](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable).
+1. Download the **Install ZIP** from [v1.0.1](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.1).
 2. Back up the existing `hbmenu.nro` at the **root of your microSD card**.
 3. Extract the installation package and place its `hbmenu.nro` at the **microSD root**, replacing the previous file.
 4. Insert the card and launch the homebrew menu through your existing supported KaiHEN setup.
 
 **Important:** The expected filename is `hbmenu.nro`. Keep your existing `/switch/` apps and folders. This release does not install KaiHEN or provide proprietary system files.
 
-Prefer the standalone NRO? You can also download [`hbmenu.nro`](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.0-Stable/hbmenu.nro) directly.
+Prefer the standalone NRO? You can also download [`hbmenu.nro`](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/hbmenu.nro) directly.
 
 ## Basic controls
 
 | Control | Action |
 | --- | --- |
 | **D-Pad / Stick** | Browse homebrew applications |
-| **A** | Select or launch; start a selected transfer service in its panel |
-| **B** | Close menus, panels, and warnings |
-| **L / R** | Navigate category tabs |
-| **+** | Open the Zilla FTP panel from the app browser |
-| **Start menu** | Open USBDirect, Zilla FTP, folder visibility, and theme options |
+| **A** | Select or launch |
+| **B** | Close menus and panels |
+| **R3** | Cycle library layouts |
+| **ZL + X** | App options |
+| **Start menu** | Access transfer tools, NetLoader and settings |
 | **HOME** | Leave the menu normally |
 
-Button behavior depends on the active screen. See the [complete guide](release-notes/START-HERE.md) for additional controls and transfer instructions.
+Follow the on-screen button hints for the active screen.
 
 ## File transfers
 
-**Zilla FTP:** Open **Start → Zilla FTP** (or press **+** from the app browser), then press **A** to start the server. Use the displayed local IP address, port `1337`, passive FTP, username `hbmenu`, and the session-generated password. Pressing **+** by itself does **not** start the server.
+**Zilla FTP:** Open **Start → Zilla FTP**, then press **A** to start the server. Use the displayed local IP address, port `1337`, passive FTP, username `hbmenu`, and the session-generated password.
 
 **USBDirect:** Open **Start → USBDirect**, connect the supported USB-C port to your computer, and press **A** to start the service. Eject safely before unplugging.
 
@@ -76,7 +83,14 @@ The two services are not intended to run simultaneously. **FTP is unencrypted an
 
 ## Downloads and source
 
-The [latest release page](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/latest) includes the installation ZIP, source archive, standalone NRO, and SHA-256 checksums. This repository also contains source code and native build files. Developers can consult [the build guide](release-notes/START-HERE.md).
+| Download | Description |
+| --- | --- |
+| [Installation ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/HBMenu-PRO-MAX-v1.0.1-Install.zip) | Ready-to-install package |
+| [hbmenu.nro](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/hbmenu.nro) | Standalone launcher |
+| [Source ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/HBMenu-PRO-MAX-v1.0.1-Source.zip) | Uploaded v1.0.1 source package |
+| [SHA-256 checksums](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/SHA256SUMS.txt) | Download integrity verification |
+
+For the previous version, see [v1.0.0-Stable](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable). The [original setup and build guide](release-notes/START-HERE.md) describes that earlier release. Use the uploaded version-specific source ZIP for v1.0.1; the repository source tree and tag may not yet reflect the new package.
 
 ## Credits
 
