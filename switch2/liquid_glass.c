@@ -212,7 +212,7 @@ void glassPrismTile(int x,int y,int w,int h,int layout,bool selected,bool rich)
     if(w<8||h<8)return;
     const GlassPaint *paint=&paints[palette];
     const uint32_t accent=glassAccent()&0xffffffu;
-    const float radius=layout==3?8.f:layout==5?9.f:layout==4?15.f:12.f;
+    const float radius=layout==3?8.f:12.f;
     if(rich&&prism_rich&&(selected||layout!=3)){
         panel(x,y,w,h,radius,selected,false);
     }else{
@@ -221,9 +221,7 @@ void glassPrismTile(int x,int y,int w,int h,int layout,bool selected,bool rich)
     }
     const int inset=w/13>16?16:w/13;
     if(w>16&&h>15){
-        if(layout==5){
-            renderRoundQuad(x+4,y+h-5,w-8,3,1.5f,accent|(selected?0xe0000000u:0x5b000000u));
-        }else if(layout==1||layout==2){
+        if(layout==1||layout==2){
             const int height=h>96?25:14;
             renderRoundQuad(x+inset,y+h-height-2,w-inset*2,height,6,RGBA(3,8,18,selected?133:85));
         }

@@ -52,6 +52,6 @@ int main(void){
     PrismCell prominent=prismLayoutCell(&flow,0,0,true),rest=prismLayoutCell(&flow,0,0,false);
     assert(prominent.glass.h>rest.glass.h&&prominent.icon.h>rest.icon.h);
     assert(prismLayoutBuild(PrismCompactList,100,area).columns==1);
-    printf("PASS: %d layout/bounds/hit/scroll assertions across six modes and 80%%–140%% scales.\n",checks);
+    printf("PASS: %d layout/bounds/hit/scroll assertions across four modes and 80%%–140%% scales.\n",checks);
     return 0;
 }

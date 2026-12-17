@@ -284,7 +284,9 @@ static bool valid_values(const PrismProfile *p)
 }
 static bool parse_settings(char *s, PrismProfile *p)
 {
-    static const uint64_t limit[]={PRISM_THEME_COUNT-1,PRISM_LAYOUT_COUNT-1,PRISM_ICON_COUNT-1,PRISM_SORT_COUNT-1,
+    /* Schema 2 encoded App Library and Bookshelf as 4 and 5. Accept them
+     * so old profiles keep all other settings, then show Glass Grid. */
+    static const uint64_t limit[]={PRISM_THEME_COUNT-1,5,PRISM_ICON_COUNT-1,PRISM_SORT_COUNT-1,
         100,100,100,100,0xffffff,1,1,100,100,UINT64_MAX};
     uint64_t a[sizeof(limit)/sizeof(limit[0])];
     for(size_t i=0;i<sizeof(a)/sizeof(a[0]);++i) {
@@ -292,7 +294,7 @@ static bool parse_settings(char *s, PrismProfile *p)
         if((rest!=NULL)!=(i+1<sizeof(a)/sizeof(a[0])) || !integer(s,limit[i],&a[i])) return false;
         s=rest;
     }
-    p->theme=(PrismTheme)a[0]; p->layout=(PrismProfileLayout)a[1]; p->icon_size=(PrismIconSize)a[2];
+    p->theme=(PrismTheme)a[0]; p->layout=a[1]<PRISM_LAYOUT_COUNT?(PrismProfileLayout)a[1]:PRISM_LAYOUT_GRID; p->icon_size=(PrismIconSize)a[2];
     p->sort=(PrismSort)a[3]; p->glass_opacity=(unsigned)a[4]; p->glass_blur=(unsigned)a[5];
     p->depth=(unsigned)a[6]; p->motion_speed=(unsigned)a[7]; p->custom_accent=(uint32_t)a[8];
     p->music_enabled=a[9]!=0; p->clicks_enabled=a[10]!=0;

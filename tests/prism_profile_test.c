@@ -35,12 +35,46 @@ int main(void)
     CHECK(!p.music_enabled && !p.clicks_enabled && p.music_volume==12 && p.click_volume==22);
     CHECK(prism_profile_load(&p,base)==PRISM_PROFILE_MISSING);
     CHECK(access(slots[0],F_OK)<0 && access(slots[1],F_OK)<0);
+
+    /* Real schema-2 fixture bytes emitted by the v2.0.1 profile writer. */
+    static const char *old_profiles[]={
+        "HBMENU_PRISM_PROFILE 2\n"
+        "serial 1\n"
+        "settings 5 4 1 0 74 40 56 55 0 0 0 39 22 0\n"
+        "wall 73646d633a2f7468656d65732f707269736d2e6a7067\n"
+        "category 1 546f6f6c73\n"
+        "app 2 1 0 73646d633a2f7377697463682f73616d706c652e6e726f\n"
+        "end\n"
+        "checksum 1402785832\n",
+        "HBMENU_PRISM_PROFILE 2\n"
+        "serial 1\n"
+        "settings 5 5 1 0 74 40 56 55 0 0 0 39 22 0\n"
+        "wall 73646d633a2f7468656d65732f707269736d2e6a7067\n"
+        "category 1 546f6f6c73\n"
+        "app 2 1 0 73646d633a2f7377697463682f73616d706c652e6e726f\n"
+        "end\n"
+        "checksum 2891643495\n"
+    };
+    for(unsigned i=0;i<sizeof(old_profiles)/sizeof(old_profiles[0]);++i){
+        text_file(slots[0],old_profiles[i]);
+        CHECK(prism_profile_load(&q,base)==PRISM_PROFILE_OK);
+        CHECK(q.layout==PRISM_LAYOUT_GRID && q.theme==PRISM_THEME_AMBER && q.music_volume==39);
+        CHECK(!strcmp(q.wallpaper,"sdmc:/themes/prism.jpg"));
+        CHECK(!strcmp(prism_profile_category_name(&q,1),"Tools"));
+        CHECK(prism_profile_app_flags(&q,"sdmc:/switch/sample.nro")==PRISM_APP_PINNED);
+        CHECK(prism_profile_app_category(&q,"sdmc:/switch/sample.nro")==1);
+        FILE *old=fopen(slots[0],"rb");
+        char bytes[512]={0};
+        CHECK(old && fread(bytes,1,sizeof(bytes)-1,old)==strlen(old_profiles[i]) && fclose(old)==0);
+        CHECK(!strcmp(bytes,old_profiles[i])); /* Boot does not rewrite either old profile. */
+        CHECK(remove(slots[0])==0);
+    }
     for(unsigned i=0;i<4;++i) {
         const PrismTheme legacy_themes[]={PRISM_THEME_PRISM,PRISM_THEME_MIDNIGHT,PRISM_THEME_OLED,PRISM_THEME_AMBER};
         prism_profile_legacy_theme(&p,i); CHECK(p.theme==legacy_themes[i]);
     }
-    CHECK((int)PRISM_LAYOUT_COUNT==(int)PrismLayoutModeCount && (int)PRISM_LAYOUT_BOOKSHELF==(int)PrismBookshelf);
-    p.theme=PRISM_THEME_CYBERPUNK; p.layout=PRISM_LAYOUT_BOOKSHELF;
+    CHECK((int)PRISM_LAYOUT_COUNT==(int)PrismLayoutModeCount && (int)PRISM_LAYOUT_COMPACT_LIST==(int)PrismCompactList && PRISM_LAYOUT_COUNT==4);
+    p.theme=PRISM_THEME_CYBERPUNK; p.layout=PRISM_LAYOUT_COMPACT_LIST;
     p.icon_size=PRISM_ICON_LARGE; p.custom_accent=0x1870a3;
     strcpy(p.wallpaper,"SDMC://themes/Prism Night.png");
     p.music_enabled=true; p.clicks_enabled=true; p.music_volume=33;p.click_volume=85;

@@ -8,7 +8,7 @@
 
 typedef enum {
     PrismGlassGrid = 0, PrismCoverFlow, PrismShowcase, PrismCompactList,
-    PrismAppLibrary, PrismBookshelf, PrismLayoutModeCount
+    PrismLayoutModeCount
 } PrismLayoutMode;
 typedef struct { int x,y,w,h; } PrismRect;
 typedef struct {
@@ -26,12 +26,12 @@ static inline bool prismContains(PrismRect r,int x,int y) {
     return x >= r.x && y >= r.y && x-r.x < r.w && y-r.y < r.h;
 }
 static inline PrismLayout prismLayoutBuild(int mode,int scale,PrismRect area) {
-    static const int preferred_w[] = {148,160,282,398,111,125};
-    static const int preferred_h[] = {122,248,206,49,94,134};
-    static const int max_columns[] = {6,6,3,1,7,7};
-    static const int max_rows[] = {6,1,2,12,7,5};
+    static const int preferred_w[] = {148,160,282,398};
+    static const int preferred_h[] = {122,248,206,49};
+    static const int max_columns[] = {6,6,3,1};
+    static const int max_rows[] = {6,1,2,12};
     PrismLayout out={0};
-    mode=prismClamp(mode,0,PrismLayoutModeCount-1);
+    if((unsigned)mode>=PrismLayoutModeCount)mode=PrismGlassGrid;
     /* 100 is the handheld baseline. No enlargement of the logical canvas. */
     scale=prismClamp(scale,80,140);
     area.w=prismMax(area.w,1);
@@ -42,7 +42,7 @@ static inline PrismLayout prismLayoutBuild(int mode,int scale,PrismRect area) {
     out.font=prismClamp(16*scale/100,13,22);
     out.columns=prismClamp((area.w+out.gap)/(preferred_w[mode]*scale/100+out.gap),1,max_columns[mode]);
     out.rows=prismClamp((area.h+out.gap)/(preferred_h[mode]*scale/100+out.gap),1,max_rows[mode]);
-    out.covers=mode==PrismCoverFlow || mode==PrismShowcase || mode==PrismBookshelf;
+    out.covers=mode==PrismCoverFlow || mode==PrismShowcase;
     return out;
 }
 static inline PrismCell prismLayoutCell(const PrismLayout *p,int row,int column,bool selected) {
@@ -89,8 +89,8 @@ static inline PrismCell prismLayoutCell(const PrismLayout *p,int row,int column,
     return out;
 }
 static inline const char *prismLayoutName(int mode) {
-    static const char *const names[]={"Glass Grid","Cover Flow","Showcase","Compact List","App Library","Bookshelf"};
-    return names[prismClamp(mode,0,PrismLayoutModeCount-1)];
+    static const char *const names[]={"Glass Grid","Cover Flow","Showcase","Compact List"};
+    return names[(unsigned)mode<PrismLayoutModeCount?mode:PrismGlassGrid];
 }
 static inline int prismLayoutRows(const PrismLayout *p,int n) {
     return n>0 ? (n-1)/p->columns+1 : 0;

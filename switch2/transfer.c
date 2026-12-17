@@ -146,9 +146,33 @@ void hbTransferInput(int action){
             atomic_store(&ftp_stop,true);
     }
 }
+/* Shared by the artwork and the touch hit map. No change to transfer actions. */
+enum { TRANSFER_PRIMARY_X=306, TRANSFER_SECONDARY_X=692, TRANSFER_BUTTON_Y=525,
+       TRANSFER_PRIMARY_W=284, TRANSFER_SECONDARY_W=283, TRANSFER_BUTTON_H=51 };
 void hbTransferTouch(int x,int y){
-    if(y>=525&&y<576&&x>=306&&x<590)hbTransferInput(HB_TRANSFER_ACTIVATE);
-    else if(y>=525&&y<576&&x>=692&&x<975)hbTransferInput(HB_TRANSFER_BACK);
+    if(y<TRANSFER_BUTTON_Y||y>=TRANSFER_BUTTON_Y+TRANSFER_BUTTON_H)return;
+    if(x>=TRANSFER_PRIMARY_X&&x<TRANSFER_PRIMARY_X+TRANSFER_PRIMARY_W)hbTransferInput(HB_TRANSFER_ACTIVATE);
+    else if(x>=TRANSFER_SECONDARY_X&&x<TRANSFER_SECONDARY_X+TRANSFER_SECONDARY_W)hbTransferInput(HB_TRANSFER_BACK);
+}
+static void drawTransferButton(int x,int width,const char *label,bool primary){
+    if(primary)glassDockFocus(x,TRANSFER_BUTTON_Y,width,TRANSFER_BUTTON_H);
+    else glassTile(x,TRANSFER_BUTTON_Y,width,TRANSFER_BUTTON_H,false);
+#ifdef HB_PRISM_V2
+    const int padding=14;
+    const unsigned available=width-2*padding;
+    unsigned font=interuimedium20;
+    uint32_t measured=0;
+    GetTextDimensions(font,label,&measured,NULL);
+    if(measured>available){
+        font=interuiregular18;
+        GetTextDimensions(font,label,&measured,NULL);
+    }
+    const int left=measured<=available?x+(width-(int)measured)/2:x+padding;
+    // Center in both boxes on the same baseline; fit the label before drawing.
+    DrawPrismLabel(font,left,TRANSFER_BUTTON_Y+33,themeCurrent.textColor,label,x+width-padding-left);
+#else
+    DrawText(interuimedium20,x+(primary?21:23),TRANSFER_BUTTON_Y+32,themeCurrent.textColor,label);
+#endif
 }
 static void line(int y,const char *s){
     DrawTextTruncate(interuiregular18,286,y,themeCurrent.textColor,s,701,"...");
@@ -200,10 +224,8 @@ void hbTransferDraw(void){
         button=phase==FTP_LISTENING||phase==FTP_STARTING?"A   Stop FTP":phase==FTP_STOPPING?"Stopping…":"A   Start FTP";
     }
     if(notice)line(460,notice);
-    glassDockFocus(306,525,284,51);
-    DrawText(interuimedium20,327,557,themeCurrent.textColor,button);
-    glassTile(692,525,283,51,false);
-    DrawText(interuimedium20,715,557,themeCurrent.textColor,"B   Back / Stop");
+    drawTransferButton(TRANSFER_PRIMARY_X,TRANSFER_PRIMARY_W,button,true);
+    drawTransferButton(TRANSFER_SECONDARY_X,TRANSFER_SECONDARY_W,"B   Back / Stop",false);
 }
 void hbTransferShutdown(void){
     if(!page)return;
