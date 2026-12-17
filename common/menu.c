@@ -455,13 +455,27 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
     const int group=menuOrgActiveGroup();
     #ifdef HB_PRISM_V2
     const char *q=prismUiQuery();
-    snprintf(text,sizeof(text),"%s  /  %d%s%.28s",group?orgName(group):prismUiViewLabel(),n,*q?"   ·   ":"",q);
+    snprintf(text,sizeof(text),"%s  /  %d",group?orgName(group):prismUiViewLabel(),n);
 #else
     snprintf(text,sizeof(text),"%s  /  %d",group?orgName(group):"APPS",n);
 #endif
     menuOrgDrawShelf(menu);
 #ifdef HB_PRISM_V2
-    DrawPrismLabel(interuiregular14,582,PRISM_HEADER_BASELINE,MakeColor(219,240,251,255),text,420);
+    const color_t header_text=MakeColor(219,240,251,255);
+    if(plan.mode==PrismGlassGrid){
+        const int center=prismGridCountCenter(&plan);
+        uint32_t width=0;
+        GetTextDimensions(interuiregular14,text,&width,NULL);
+        const int w=width<218?(int)width:218;
+        const int left=center-w/2;
+        DrawPrismLabel(interuiregular14,left,PRISM_HEADER_BASELINE,header_text,text,w+2);
+        if(*q&&left>520)
+            DrawPrismLabel(interuiregular14,510,PRISM_HEADER_BASELINE,header_text,q,left-520);
+    }else{
+        const size_t used=strlen(text);
+        if(*q)snprintf(text+used,sizeof(text)-used,"   ·   %s",q);
+        DrawPrismLabel(interuiregular14,582,PRISM_HEADER_BASELINE,header_text,text,420);
+    }
 #else
     const int countX=GetTextXCoordinate(interuiregular18,gridColumnCenter(GRID_COLS-1),text,'c');
     DrawText(interuiregular18,countX,35,MakeColor(219,240,251,255),text);
@@ -1109,10 +1123,12 @@ void drawButtons(menu_s* menu, bool emptyDir, int *out_basePos) {
 
     if(hbmenu_state == HBMENU_DEFAULT)
     {
+#ifndef HB_PRISM_V2
         layoutobj = &themeCurrent.layoutObjects[ThemeLayoutId_ButtonYText];
         DrawTextFromLayoutRelative(ThemeLayoutId_ButtonYText, basePos[0], basePos[1], layoutobj->posStart, basePos, themeCurrent.textColor, textGetString(StrId_NetLoader), 'r');
         layoutobj = &themeCurrent.layoutObjects[ThemeLayoutId_ButtonY];
         DrawTextFromLayoutRelative(ThemeLayoutId_ButtonY, basePos[0], basePos[1], layoutobj->posStart, basePos, themeCurrent.textColor, themeCurrent.buttonYText, 'l');
+#endif
         if(!menuUseGlassGrid()){
             layoutobj = &themeCurrent.layoutObjects[ThemeLayoutId_ButtonMText];
             DrawTextFromLayoutRelative(ThemeLayoutId_ButtonMText, basePos[0], basePos[1], layoutobj->posStart, basePos, themeCurrent.textColor, textGetString(StrId_ThemeMenu), 'r');
@@ -1126,6 +1142,21 @@ void drawButtons(menu_s* menu, bool emptyDir, int *out_basePos) {
 }
 
 #ifdef __SWITCH2__
+#ifdef HB_PRISM_V2
+static void drawGridCues(menu_s *m){
+    const menuEntry_s *entry=menuGridEntry(m,m->curEntry);
+    if(!entry||!entry->starpath[0])return;
+    const PrismRect r=prismStarBounds;
+    const char *label=textGetString(entry->starred?StrId_Actions_Unstar:StrId_Actions_Star);
+    glassTile(r.x,r.y,r.w,r.h,false);
+    const int badge_y=r.y+(r.h-21)/2;
+    renderRoundQuad(r.x+10,badge_y,21,21,10.5f,glassAccent());
+    renderRoundQuad(r.x+11,badge_y+1,19,19,9.5f,0xff21162cu);
+    const int badge_x=GetTextXCoordinate(interuiregular14,r.x+20,"X",'c');
+    DrawText(interuiregular14,badge_x,PRISM_HEADER_BASELINE,MakeColor(245,248,255,255),"X");
+    DrawPrismLabel(interuiregular14,r.x+41,PRISM_HEADER_BASELINE,MakeColor(221,241,255,255),label,r.w-52);
+}
+#else
 static void drawGridCue(int index,const char *letter,const char *label){
     int x=footerButtonX(index);
     glassTile(x,FOOTER_BTN_Y,FOOTER_BTN_W,FOOTER_BTN_H,false);
@@ -1143,6 +1174,7 @@ static void drawGridCues(menu_s *m){
     if(entry)drawGridCue(0,"X",textGetString(entry->starred?StrId_Actions_Unstar:StrId_Actions_Star));
     drawGridCue(1,"Y",textGetString(StrId_NetLoader));
 }
+#endif
 #endif
 
 void menuUpdateNetloader(netloaderState *netloader_state) {
@@ -1189,8 +1221,11 @@ void menuLoop(void) {
 #ifdef __SWITCH2__
     if (themeCurrent.liquidGlass) {
         glassBackdrop();
-        if(menuUseGlassGrid())glassStartHints();
-        else glassHeaderFooter();
+        if(menuUseGlassGrid()){
+#ifndef HB_PRISM_V2
+            glassStartHints();
+#endif
+        }else glassHeaderFooter();
     } else
 #endif
     {

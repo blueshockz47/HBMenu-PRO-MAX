@@ -61,7 +61,20 @@ int main(void){
         DrawPrismLabel(0,5,20,0,"W",7);
         assert(n==0);
     }
-    const PrismRect o=prismAppOptionsBounds,s=prismSearchBounds;
+    const PrismRect area={29,59,815,548};
+    for(int pct=80;pct<=140;++pct){
+        const PrismLayout plan=prismLayoutBuild(PrismGlassGrid,pct,area);
+        const int col=prismMin(4,plan.columns-1);
+        const PrismCell tile=prismLayoutCell(&plan,0,col,false);
+        assert(prismGridCountCenter(&plan)==tile.glass.x+tile.glass.w/2 ||
+               prismGridCountCenter(&plan)==tile.glass.x+tile.glass.w/2+1);
+    }
+    const PrismLayout medium=prismLayoutBuild(PrismGlassGrid,100,area);
+    assert(medium.columns==5&&prismGridCountCenter(&medium)==762);
+    const PrismRect o=prismAppOptionsBounds,s=prismSearchBounds,star=prismStarBounds;
+    assert(star.x+star.w<o.x&&star.y==o.y&&star.h==o.h);
+    assert(star.x>prismGridCountCenter(&medium)+110&&prismContains(star,930,34));
+    assert(!prismContains(star,950,630));
     assert(o.y+o.h<GRID_Y&&o.x+o.w<=1280&&prismContains(o,1100,34));
     assert(s.y>GRID_BOTTOM&&s.y+s.h<START_Y&&prismContains(s,175,639));
     assert(!prismContains(o,950,570)&&!prismContains(s,1100,570));

@@ -287,13 +287,15 @@ static void startActivate(menu_s *m,int choice){
             menuCreateMsgBox(700,240,"Finish the current NetLoader session before opening another transfer panel.");
     }else if(choice==PRISM_CONTROL_THEME||choice==PRISM_CONTROL_SETTINGS){
         prismUiEnter(choice==PRISM_CONTROL_THEME);
-    }else if(choice==PRISM_CONTROL_FILE_MANAGER||choice==PRISM_CONTROL_HOMEBREW_STORE){
+    }else if(choice==PRISM_CONTROL_NETLOADER){
+        launchMenuNetloaderTask();
+    }else if(choice==PRISM_CONTROL_FILE_MANAGER){
         menuEntry_s *match=NULL;
         int n=0;
         for(menuEntry_s *e=m->firstEntry;e;e=e->next)
             if(prismControlMatchesInstalled((PrismControlAction)choice,e->path,e->type==ENTRY_TYPE_FILE)){match=e;n++;}
         if(n==1)launchMenuEntryTask(match);
-        else menuCreateMsgBox(730,245,n?"Multiple matching apps. Choose one from the Apps library.":"No matching app in this folder. From Apps, install or browse to NS2xZilla or NS2xNasBrewStore under /switch.");
+        else menuCreateMsgBox(730,245,n?"Multiple matching apps. Choose one from the Apps library.":"No matching app in this folder. From Apps, install or browse to NS2xZilla under /switch.");
     }else if(choice==PRISM_CONTROL_STORAGE||choice==PRISM_CONTROL_SYSTEM){
         PrismControlInfo info={0};
         char text[512];

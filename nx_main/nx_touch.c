@@ -252,9 +252,11 @@ void handleTouch(menu_s* menu) {
                         if(selected&&selected->type==ENTRY_TYPE_FILE)prismUiOpenApp(menu);
                     }else if(prismContains(prismSearchBounds,x1,y1)&&prismContains(prismSearchBounds,x2,y2))
                         prismUiFind(menu);
-                    else
-#endif
+                    else if(prismContains(prismStarBounds,x1,y1)&&prismContains(prismStarBounds,x2,y2))
+                        menuHandleXButton();
+#else
                     if (footerXHit(x1,y1))menuHandleXButton();
+#endif
                 }
 #endif
                 else if (menu->nEntries != 0) {

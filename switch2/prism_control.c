@@ -8,7 +8,7 @@
 
 static const PrismControlTile tiles[PRISM_CONTROL_COUNT] = {
     {"USBDirect","Local USB transfer"}, {"Zilla FTP","Trusted local network"},
-    {"File Manager","Open installed NS2xZilla"}, {"Homebrew Store","Open installed store"},
+    {"File Manager","Open installed NS2xZilla"}, {"NetLoader","Receive a homebrew app"},
     {"Storage","microSD capacity"}, {"System","Battery and temperature"},
     {"App Settings","Manage browser preferences"}, {"Appearance","Change glass palette"}
 };
@@ -72,23 +72,20 @@ static bool safe_segment(const char *s,size_t n) {
     return true;
 }
 
-static size_t canonical_stem(PrismControlAction a,const char *s,size_t n) {
-    static const char *const zilla[]={"ns2xzilla","ns2xzilla smb","ns2xzilla-smb"};
-    static const char *const store[]={"ns2xnasbrewstore","ns2xnasbrewstore-release"};
-    const char *const *names=a==PRISM_CONTROL_FILE_MANAGER?zilla:store;
-    size_t count=a==PRISM_CONTROL_FILE_MANAGER?sizeof(zilla)/sizeof(*zilla):sizeof(store)/sizeof(*store);
-    for(size_t i=0;i<count;++i){
+static bool canonical_zilla_stem(const char *s,size_t n) {
+    static const char *const names[]={"ns2xzilla","ns2xzilla smb","ns2xzilla-smb"};
+    for(size_t i=0;i<sizeof(names)/sizeof(*names);++i){
         size_t len=strlen(names[i]);
-        if(same_ascii(s,n,names[i],len))return len;
+        if(same_ascii(s,n,names[i],len))return true;
         /* Known published Zilla variant e.g. NS2xZilla-SMB5. No broad name matching. */
-        if(a==PRISM_CONTROL_FILE_MANAGER && i!=0 && n==len+1 && s[len]>='1'&&s[len]<='9' &&
-           same_ascii(s,len,names[i],len))return len;
+        if(i!=0 && n==len+1 && s[len]>='1'&&s[len]<='9' &&
+           same_ascii(s,len,names[i],len))return true;
     }
-    return 0;
+    return false;
 }
 
 bool prismControlMatchesInstalled(PrismControlAction a,const char *path,bool is_file) {
-    if(!is_file || !path || (a!=PRISM_CONTROL_FILE_MANAGER && a!=PRISM_CONTROL_HOMEBREW_STORE)) return false;
+    if(!is_file || !path || a!=PRISM_CONTROL_FILE_MANAGER) return false;
     static const char root[]="sdmc:/switch/";
     for(size_t i=0;i<sizeof(root)-1;++i){
         if(!path[i] || lower_ascii((unsigned char)path[i])!=(unsigned char)root[i])return false;
@@ -98,11 +95,11 @@ bool prismControlMatchesInstalled(PrismControlAction a,const char *path,bool is_
     const char *leaf=slash?slash+1:first;
     size_t len=strlen(leaf);
     if(!safe_segment(leaf,len)||len<=4||!same_ascii(leaf+len-4,4,".nro",4) ||
-       !canonical_stem(a,leaf,len-4)) return false;
+       !canonical_zilla_stem(leaf,len-4)) return false;
     if(!slash)return true;
     size_t first_len=(size_t)(slash-first);
     /* Restrict to direct app folders emitted by the existing root scanner. */
-    return safe_segment(first,first_len) && canonical_stem(a,first,first_len)!=0;
+    return safe_segment(first,first_len) && canonical_zilla_stem(first,first_len);
 }
 
 #if !defined(_WIN32)

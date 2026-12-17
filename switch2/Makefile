@@ -24,7 +24,7 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libounce/switch2_rules
 
-APP_VERSION	:=	2.0.2
+APP_VERSION	:=	2.0.3
 APP_TITLE	:=	HBmenu-PRO MAX
 APP_AUTHOR	:=	switchbrew
 

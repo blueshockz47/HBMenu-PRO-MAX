@@ -37,10 +37,13 @@ int main(void){
     assert(prismControlHit(INT_MIN,INT_MAX,INT_MAX)==PRISM_CONTROL_NONE);
     assert(prismControlPanel(INT_MAX).y==prismControlPanel(12).y);
     assert(prismControlPanel(INT_MIN).y==prismControlPanel(0).y);
-    assert(prismControlMove(PRISM_CONTROL_USB,1,1)==PRISM_CONTROL_HOMEBREW_STORE);
+    assert(prismControlMove(PRISM_CONTROL_USB,1,1)==PRISM_CONTROL_NETLOADER);
     assert(prismControlMove(PRISM_CONTROL_USB,-1,-1)==PRISM_CONTROL_USB);
     assert(prismControlMove(PRISM_CONTROL_THEME,INT_MAX,INT_MAX)==PRISM_CONTROL_THEME);
     assert(prismControlMove(PRISM_CONTROL_NONE,1,1)==PRISM_CONTROL_USB);
+    const PrismControlRect net=prismControlBounds(PRISM_CONTROL_NETLOADER,5);
+    assert(prismControlHit(net.x+net.w/2,net.y+net.h/2,5)==PRISM_CONTROL_NETLOADER);
+    assert(!strcmp(prismControlTile(PRISM_CONTROL_NETLOADER).title,"NetLoader"));
     Counts counts={0};
     PrismControlPaint paint={&counts,paint_panel,paint_tile,paint_text};
     prismControlRender(&paint,PRISM_CONTROL_SYSTEM,5);
@@ -48,12 +51,12 @@ int main(void){
 
     assert(prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/NS2xZilla.nro",true));
     assert(prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"SDMC:/Switch/NS2xZilla-SMB5/NS2xZilla.NRO",true));
-    assert(prismControlMatchesInstalled(PRISM_CONTROL_HOMEBREW_STORE,"sdmc:/switch/NS2xNasBrewStore/NS2xNasBrewStore.nro",true));
-    assert(prismControlMatchesInstalled(PRISM_CONTROL_HOMEBREW_STORE,"sdmc:/switch/NS2xNasBrewStore.nro",true));
+    assert(!prismControlMatchesInstalled(PRISM_CONTROL_NETLOADER,"sdmc:/switch/NS2xNasBrewStore/NS2xNasBrewStore.nro",true));
+    assert(!prismControlMatchesInstalled(PRISM_CONTROL_NETLOADER,"sdmc:/switch/NS2xNasBrewStore.nro",true));
     assert(!prismControlMatchesInstalled(PRISM_CONTROL_USB,"sdmc:/switch/NS2xZilla.nro",true));
     assert(!prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/NS2xZilla.nro",false));
     assert(!prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/NS2xNasBrewStore.nro",true));
-    assert(!prismControlMatchesInstalled(PRISM_CONTROL_HOMEBREW_STORE,"sdmc:/switch/NS2xZilla.nro",true));
+    assert(!prismControlMatchesInstalled(PRISM_CONTROL_NETLOADER,"sdmc:/switch/NS2xZilla.nro",true));
     assert(!prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/NS2xZilla/not-this-app.nro",true));
     assert(!prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/another/NS2xZilla.nro",true));
     const char *rejected[]={
