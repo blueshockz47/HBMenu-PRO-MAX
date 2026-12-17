@@ -31,7 +31,7 @@ int main(void)
     snprintf(legacy,sizeof(legacy),"%s/theme",dir);
     text_file(legacy,"1");
     prism_profile_defaults(&p);
-    CHECK(p.theme==PRISM_THEME_PRISM && p.layout==PRISM_LAYOUT_GRID && p.icon_size==PRISM_ICON_MEDIUM);
+    CHECK(p.theme==PRISM_THEME_ARCTIC && p.layout==PRISM_LAYOUT_GRID && p.icon_size==PRISM_ICON_MEDIUM);
     CHECK(!p.music_enabled && !p.clicks_enabled && p.music_volume==12 && p.click_volume==22);
     CHECK(prism_profile_load(&p,base)==PRISM_PROFILE_MISSING);
     CHECK(access(slots[0],F_OK)<0 && access(slots[1],F_OK)<0);

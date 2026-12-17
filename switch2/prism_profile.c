@@ -58,7 +58,7 @@ void prism_profile_defaults(PrismProfile *p)
 {
     if (!p) return;
     memset(p,0,sizeof(*p));
-    p->theme=PRISM_THEME_PRISM; p->layout=PRISM_LAYOUT_GRID; p->icon_size=PRISM_ICON_MEDIUM;
+    p->theme=PRISM_THEME_ARCTIC; p->layout=PRISM_LAYOUT_GRID; p->icon_size=PRISM_ICON_MEDIUM;
     p->glass_opacity=74; p->glass_blur=40; p->depth=56; p->motion_speed=55;
     p->custom_accent=0; p->music_volume=12; p->click_volume=22;
 }
