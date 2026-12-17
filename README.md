@@ -12,7 +12,7 @@ Liquid Glass-inspired interface · Custom layouts · USBDirect · Zilla FTP
 [![Downloads](https://img.shields.io/github/downloads/blueshockz47/HBMenu-PRO-MAX/total?label=Downloads)](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](release-notes/LICENSES.md)
 
-[**Download v1.0.1**](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.1) · [Installation](#installation) · [Report an issue](https://github.com/blueshockz47/HBMenu-PRO-MAX/issues)
+[**Download v1.0.2**](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.2) · [Installation](#installation) · [Report an issue](https://github.com/blueshockz47/HBMenu-PRO-MAX/issues)
 
 </div>
 
@@ -20,13 +20,20 @@ Liquid Glass-inspired interface · Custom layouts · USBDirect · Zilla FTP
 
 HBmenu-PRO MAX is a customized Nintendo Switch 2 homebrew launcher based on **nx-hbmenu**, with a redesigned interface and integrated local file-transfer tools. It keeps homebrew browsing simple while offering useful controls directly from the Start menu.
 
-## What's new in v1.0.1
+## What's new in v1.0.2
 
-Prism Glass interface refresh, with a cleaner launcher and a more consistent visual layout.
+A focused controller-navigation and usability update for the Prism Glass interface.
+
+- **Pin / Unpin** — The X button now uses Pin / Unpin instead of Star / Unstar.
+- **App Options shortcut fix** — Removed ZL/ZR library paging to prevent conflicts with ZL + X.
+- **Category navigation** — L/R category switching remains available.
+- **Control Center** — ZL + ZR remains available.
+
+### Prism Glass features retained from v1.0.1
 
 - **Appearance** — Arctic White and Glass Grid as the default presentation, with refreshed red, blue and yellow Prism branding.
 - **Library views** — Glass Grid, Cover Flow, Showcase and Compact List; cycle layouts with R3.
-- **Cleaner navigation** — Aligned app counter and controller hints, streamlined settings and app options, and dedicated favorite controls.
+- **Cleaner navigation** — Aligned app counter and controller hints, streamlined settings and app options, and dedicated pin controls.
 - **Start menu** — Refined tool layout with USBDirect, Zilla FTP and NetLoader.
 
 ## Core features
@@ -37,6 +44,8 @@ Prism Glass interface refresh, with a cleaner launcher and a more consistent vis
 - Controller-friendly application browsing and appearance customization.
 
 ## Screenshots
+
+Prism Glass interface screenshots from v1.0.1.
 
 <div align="center">
 
@@ -50,14 +59,14 @@ Prism Glass interface refresh, with a cleaner launcher and a more consistent vis
 
 ## Installation
 
-1. Download the **Install ZIP** from [v1.0.1](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.1).
+1. Download the **Install ZIP** from [v1.0.2](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.2).
 2. Back up the existing `hbmenu.nro` at the **root of your microSD card**.
 3. Extract the installation package and place its `hbmenu.nro` at the **microSD root**, replacing the previous file.
 4. Insert the card and launch the homebrew menu through your existing supported KaiHEN setup.
 
 **Important:** The expected filename is `hbmenu.nro`. Keep your existing `/switch/` apps and folders. This release does not install KaiHEN or provide proprietary system files.
 
-Prefer the standalone NRO? You can also download [`hbmenu.nro`](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/hbmenu.nro) directly.
+Prefer the standalone NRO? You can also download [`hbmenu.nro`](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.2/hbmenu.nro) directly.
 
 ## Basic controls
 
@@ -67,7 +76,10 @@ Prefer the standalone NRO? You can also download [`hbmenu.nro`](https://github.c
 | **A** | Select or launch |
 | **B** | Close menus and panels |
 | **R3** | Cycle library layouts |
-| **ZL + X** | App options |
+| **X** | Pin / Unpin selected application |
+| **ZL + X** | App Options |
+| **L / R** | Switch categories |
+| **ZL + ZR** | Open Control Center |
 | **Start menu** | Access transfer tools, NetLoader and settings |
 | **HOME** | Leave the menu normally |
 
@@ -85,12 +97,12 @@ The two services are not intended to run simultaneously. **FTP is unencrypted an
 
 | Download | Description |
 | --- | --- |
-| [Installation ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/HBMenu-PRO-MAX-v1.0.1-Install.zip) | Ready-to-install package |
-| [hbmenu.nro](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/hbmenu.nro) | Standalone launcher |
-| [Source ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/HBMenu-PRO-MAX-v1.0.1-Source.zip) | Uploaded v1.0.1 source package |
-| [SHA-256 checksums](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.1/SHA256SUMS.txt) | Download integrity verification |
+| [Installation ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.2/HBMenu-PRO-MAX-v1.0.2-Install.zip) | Ready-to-install package |
+| [hbmenu.nro](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.2/hbmenu.nro) | Standalone launcher |
+| [Source ZIP](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.2/HBMenu-PRO-MAX-v1.0.2-Source.zip) | Uploaded v1.0.2 source package |
+| [SHA-256 checksums](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/download/v1.0.2/SHA256SUMS.txt) | Download integrity verification |
 
-For the previous version, see [v1.0.0-Stable](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable). The [original setup and build guide](release-notes/START-HERE.md) describes that earlier release. Use the uploaded version-specific source ZIP for v1.0.1; the repository source tree and tag may not yet reflect the new package.
+For previous versions, see [v1.0.1](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.1) and [v1.0.0-Stable](https://github.com/blueshockz47/HBMenu-PRO-MAX/releases/tag/v1.0.0-Stable). The [original setup and build guide](release-notes/START-HERE.md) describes that earlier release. Use the uploaded version-specific source ZIP for v1.0.2; the repository source tree and tag may not yet reflect the new package.
 
 ## Credits
 
