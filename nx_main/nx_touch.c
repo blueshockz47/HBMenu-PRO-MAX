@@ -6,6 +6,7 @@
 #include "../switch2/org_menu.h"
 #ifdef HB_PRISM_V2
 #include "../switch2/prism_ui.h"
+#include "../switch2/prism_chrome.h"
 #endif
 #endif
 
@@ -246,8 +247,11 @@ void handleTouch(menu_s* menu) {
 #ifdef __SWITCH2__
                 else if (menuUseGlassGrid()) {
 #ifdef HB_PRISM_V2
-                    if(x1>=910&&x1<1063&&y1>=548&&y1<590&&menuGridCount(menu))prismUiOpenApp(menu);
-                    else if(x1>=1072&&x1<1224&&y1>=548&&y1<590)prismUiFind(menu);
+                    if(prismContains(prismAppOptionsBounds,x1,y1)&&prismContains(prismAppOptionsBounds,x2,y2)){
+                        const menuEntry_s *selected=menuGridEntry(menu,menu->curEntry);
+                        if(selected&&selected->type==ENTRY_TYPE_FILE)prismUiOpenApp(menu);
+                    }else if(prismContains(prismSearchBounds,x1,y1)&&prismContains(prismSearchBounds,x2,y2))
+                        prismUiFind(menu);
                     else
 #endif
                     if (footerXHit(x1,y1))menuHandleXButton();

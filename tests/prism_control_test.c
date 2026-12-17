@@ -20,8 +20,8 @@ static void paint_tile(void *user,PrismControlRect r,bool on){
 static void paint_text(void *user,int x,int y,int width,PrismControlTextStyle style,const char *label){
     Counts *n=user;n->texts++;
     assert(x>=0&&y>=0&&x+width<=1280&&y<655&&width>0);
-    assert(style>=PRISM_CONTROL_TITLE&&style<=PRISM_CONTROL_NOTE);
-    assert(label&&*label);
+    assert(style>=PRISM_CONTROL_LABEL&&style<=PRISM_CONTROL_NOTE);
+    assert(label&&*label&&strcmp(label,"Control Center")!=0);
 }
 
 int main(void){
@@ -44,7 +44,7 @@ int main(void){
     Counts counts={0};
     PrismControlPaint paint={&counts,paint_panel,paint_tile,paint_text};
     prismControlRender(&paint,PRISM_CONTROL_SYSTEM,5);
-    assert(counts.panels==1&&counts.tiles==8&&counts.focus==1&&counts.texts==19);
+    assert(counts.panels==1&&counts.tiles==8&&counts.focus==1&&counts.texts==18);
 
     assert(prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"sdmc:/switch/NS2xZilla.nro",true));
     assert(prismControlMatchesInstalled(PRISM_CONTROL_FILE_MANAGER,"SDMC:/Switch/NS2xZilla-SMB5/NS2xZilla.NRO",true));

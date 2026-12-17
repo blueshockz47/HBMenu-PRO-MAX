@@ -436,6 +436,49 @@ void DrawTextTruncate(u32 font, uint32_t x, uint32_t y, color_t clr, const char*
     DrawText_(font, x, y, clr, text, max_width, end_text);
 }
 
+#ifdef HB_PRISM_V2
+static int prismGlyphEnd(const glyph_t *g) {
+    const int ink=(int)g->posX+(int)g->width;
+    return ink>(int)g->advance?ink:(int)g->advance;
+}
+
+// Fit complete UTF-8 glyphs and include the ellipsis inside the width.
+void DrawPrismLabel(u32 font,uint32_t x,uint32_t y,color_t clr,const char *text,uint32_t width) {
+    if(!width||s_font_faces_total==0||!FontSetType(font))return;
+    s_font_lastusedface=s_font_faces[0];
+    const int limit=HBMENU_SCALE_COORD(width);
+    x=HBMENU_SCALE_COORD(x);
+    y=HBMENU_SCALE_COORD(y);
+    glyph_t dots;
+    const bool ellipsis=FontLoadGlyph(&dots,font,0x2026);
+    const int reserve=ellipsis?prismGlyphEnd(&dots):0;
+    int offset=0, prefix_end=0;
+    const char *fit=text,*p=text;
+    bool clipped=false;
+    while(*p){
+        glyph_t g;
+        const uint32_t cp=DecodeUTF8(&p);
+        if(cp=='\n'){clipped=true;break;}
+        if(!FontLoadGlyph(&g,font,cp)&&!FontLoadGlyph(&g,font,'?'))continue;
+        if(offset+prismGlyphEnd(&g)>limit){clipped=true;break;}
+        offset+=(int)g.advance;
+        if(offset+reserve<=limit){fit=p;prefix_end=offset;}
+    }
+    const char *end=clipped?fit:p;
+    offset=0;
+    while(text<end){
+        glyph_t g;
+        const uint32_t cp=DecodeUTF8(&text);
+        if(!FontLoadGlyph(&g,font,cp)&&!FontLoadGlyph(&g,font,'?'))continue;
+        DrawGlyph(x+offset,y,clr,&g);
+        offset+=(int)g.advance;
+    }
+    // Reload for the current atlas generation, as glyph loading can reset it.
+    if(clipped&&ellipsis&&prefix_end+reserve<=limit&&FontLoadGlyph(&dots,font,0x2026))
+        DrawGlyph(x+prefix_end,y,clr,&dots);
+}
+#endif
+
 void GetTextDimensions(u32 font, const char* text, uint32_t* width_out, uint32_t* height_out)
 {
     uint32_t x = 0;

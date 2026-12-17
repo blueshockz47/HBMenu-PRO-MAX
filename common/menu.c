@@ -9,6 +9,7 @@
 #include "../switch2/transfer.h"
 #ifdef HB_PRISM_V2
 #include "../switch2/prism_ui.h"
+#include "../switch2/prism_chrome.h"
 #include "menu-refresh.h"
 #endif
 #include <stdatomic.h>
@@ -459,18 +460,18 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
     snprintf(text,sizeof(text),"%s  /  %d",group?orgName(group):"APPS",n);
 #endif
     menuOrgDrawShelf(menu);
-    const int countX=GetTextXCoordinate(interuiregular18,gridColumnCenter(GRID_COLS-1),text,'c');
-    #ifdef HB_PRISM_V2
-    DrawTextTruncate(interuiregular14,582,34,MakeColor(219,240,251,255),text,275,"…");
-    (void)countX;
+#ifdef HB_PRISM_V2
+    DrawPrismLabel(interuiregular14,582,PRISM_HEADER_BASELINE,MakeColor(219,240,251,255),text,420);
 #else
+    const int countX=GetTextXCoordinate(interuiregular18,gridColumnCenter(GRID_COLS-1),text,'c');
     DrawText(interuiregular18,countX,35,MakeColor(219,240,251,255),text);
 #endif
     glassBrandMark(GRID_X,13,31);
-    DrawText(interuimedium20,GRID_X+41,35,MakeColor(241,249,255,255),"HBmenu-PRO MAX");
-    #ifdef HB_PRISM_V2
-    DrawText(interuiregular14,365,34,MakeColor(177,208,229,255),prismLayoutName(plan.mode));
+#ifdef HB_PRISM_V2
+    DrawPrismLabel(interuimedium20,GRID_X+41,PRISM_HEADER_BASELINE,MakeColor(241,249,255,255),"HBmenu-PRO MAX",277);
+    DrawPrismLabel(interuiregular14,365,PRISM_HEADER_BASELINE,MakeColor(177,208,229,255),prismLayoutName(plan.mode),190);
 #else
+    DrawText(interuimedium20,GRID_X+41,35,MakeColor(241,249,255,255),"HBmenu-PRO MAX");
     if(rows>visibleRows){
         snprintf(text,sizeof(text),"ROWS %d–%d / %d",top+1,top+visibleRows,rows);
         const int mid=GetTextXCoordinate(interuiregular14,gridColumnCenter(2),text,'c');
@@ -538,7 +539,7 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
         }
         snprintf(text,sizeof(text),"%s%s%s",prismUiPinned(me)?"◆ ":"",me->starred?"★ ":"",me->name);
         const unsigned font=plan.font<16?interuiregular14:interuiregular18;
-        DrawTextTruncate(font,label.x,label.y+label.h-3,MakeColor(235,246,255,255),text,label.w,"…");
+        DrawPrismLabel(font,label.x,label.y+label.h-3,MakeColor(235,246,255,255),text,label.w);
 #else
         glassTile(x,y,GRID_W,GRID_H,selected);
         if(art){
@@ -558,20 +559,34 @@ static menuEntry_s *drawGlassGrid(menu_s *menu)
 #else
         DrawText(interuiregular14,912,94,(color_t){.abgr=glassAccent()},"NS2x  /  LIQUID GLASS");
 #endif
+#ifdef HB_PRISM_V2
+        DrawPrismLabel(interuimedium30,912,422,themeCurrent.textColor,text,314);
+#else
         DrawTextTruncate(interuimedium30,910,422,themeCurrent.textColor,text,318,"...");
+#endif
         if(me->type!=ENTRY_TYPE_FOLDER){
+#ifdef HB_PRISM_V2
+            snprintf(text,sizeof(text),"%s: %s",textGetString(StrId_AppInfo_Author),me->author);
+            DrawPrismLabel(interuiregular18,912,461,themeCurrent.textColor,text,314);
+            snprintf(text,sizeof(text),"%s: %s",textGetString(StrId_AppInfo_Version),me->version);
+            DrawPrismLabel(interuiregular18,912,488,themeCurrent.textColor,text,314);
+#else
             snprintf(text,sizeof(text),"%s: %s",textGetString(StrId_AppInfo_Author),me->author);
             DrawTextTruncate(interuiregular18,912,461,themeCurrent.textColor,text,312,"...");
             snprintf(text,sizeof(text),"%s: %s",textGetString(StrId_AppInfo_Version),me->version);
             DrawTextTruncate(interuiregular18,912,488,themeCurrent.textColor,text,312,"...");
+#endif
             if(me->abi_revision<NRO_ABI_CURRENT_REVISION)
                 DrawTextTruncate(interuiregular14,912,531,themeCurrent.attentionTextColor,
                                  textGetString(StrId_RecompileWarning),312,"...");
 #ifdef HB_PRISM_V2
-            glassTile(910,548,153,42,false);
-            glassTile(1072,548,152,42,false);
-            DrawText(interuiregular14,927,574,MakeColor(221,241,255,255),"ZL + X  App options");
-            DrawText(interuiregular14,1095,574,MakeColor(221,241,255,255),"–  Search");
+            if(me->type==ENTRY_TYPE_FILE){
+                const PrismRect r=prismAppOptionsBounds;
+                const char *label="ZL + X  App options";
+                const int tx=GetTextXCoordinate(interuiregular14,r.x+r.w/2,label,'c');
+                glassTile(r.x,r.y,r.w,r.h,false);
+                DrawPrismLabel(interuiregular14,tx,PRISM_HEADER_BASELINE,MakeColor(221,241,255,255),label,r.x+r.w-10-tx);
+            }
 #endif
         }
     }

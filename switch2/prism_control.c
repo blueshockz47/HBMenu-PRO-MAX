@@ -171,8 +171,7 @@ void prismControlRender(const PrismControlPaint *p,PrismControlAction selected,i
     if(!p||!p->panel||!p->tile||!p->text)return;
     PrismControlRect r=prismControlPanel(offset);
     p->panel(p->user,r);
-    p->text(p->user,r.x+25,r.y+38,r.w-50,PRISM_CONTROL_TITLE,"Control Center");
-    p->text(p->user,r.x+25,r.y+61,r.w-50,PRISM_CONTROL_NOTE,"Transfer, installed apps and device information");
+    p->text(p->user,r.x+69,r.y+38,r.w-94,PRISM_CONTROL_NOTE,"Transfer, installed apps and device information");
     for(int i=0;i<PRISM_CONTROL_COUNT;++i){
         PrismControlRect b=prismControlBounds(i,offset);
         p->tile(p->user,b,i==(int)selected);

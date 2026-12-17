@@ -23,3 +23,4 @@ mkdir "$tmp/organization"
 bash tests/prism_audio/run.sh
 python3 tests/ftp_shortcut_test.py
 python3 tests/prism_controls_test.py
+python3 tests/prism_chrome_test.py

@@ -255,6 +255,9 @@ void DrawText(u32 font, uint32_t x, uint32_t y, color_t clr, const char* text);
 void DrawTextFromLayout(ThemeLayoutId id, color_t clr, const char* text);
 void DrawTextFromLayoutRelative(ThemeLayoutId id, int base_x, int base_y, int *inPos, int *outPos, color_t clr, const char* text, const char align);
 void DrawTextTruncate(u32 font, uint32_t x, uint32_t y, color_t clr, const char* text, uint32_t max_width, const char* end_text);
+#ifdef HB_PRISM_V2
+void DrawPrismLabel(u32 font, uint32_t x, uint32_t y, color_t clr, const char* text, uint32_t width);
+#endif
 void GetTextDimensions(u32 font, const char* text, uint32_t* width_out, uint32_t* height_out);
 uint32_t GetTextXCoordinate(u32 font, uint32_t rX, const char* text, const char align);
 uint32_t GetTextYCoordinate(u32 font, uint32_t rY, const char* text, const char align);

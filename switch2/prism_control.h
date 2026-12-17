@@ -19,7 +19,7 @@ typedef enum {
 
 typedef struct { int x,y,w,h; } PrismControlRect;
 typedef struct { const char *title, *subtitle; } PrismControlTile;
-typedef enum { PRISM_CONTROL_TITLE, PRISM_CONTROL_LABEL, PRISM_CONTROL_NOTE } PrismControlTextStyle;
+typedef enum { PRISM_CONTROL_LABEL, PRISM_CONTROL_NOTE } PrismControlTextStyle;
 
 typedef struct {
     bool storage_valid;

@@ -10,13 +10,20 @@
 #include "footer_layout.h"
 #ifdef HB_PRISM_V2
 #include "prism_ui.h"
+#include "prism_chrome.h"
 #include "prism_control.h"
 #include "../common/menu-refresh.h"
 #endif
 
 static const char cfg[]="sdmc:/config/nx-hbmenu/ns2x-organize-v2";
 static const char legacy_cfg[]="sdmc:/config/nx-hbmenu/ns2x-organize";
-static const int tab_order[ORG_GROUPS]={ORG_NONE,ORG_EMULATORS,ORG_LAUNCHERS,ORG_GAMES,ORG_MEDIA,ORG_TOOLS};
+static const int tab_order[ORG_GROUPS]={ORG_NONE,ORG_EMULATORS,ORG_LAUNCHERS,
+#ifdef HB_PRISM_V2
+    ORG_TOOLS,ORG_GAMES,ORG_MEDIA
+#else
+    ORG_GAMES,ORG_MEDIA,ORG_TOOLS
+#endif
+};
 enum { TAB_X=190, TAB_STEP=173, TAB_WIDTH=160, TAB_Y=661, TAB_HEIGHT=49,
        PICK_Y=216, PICK_STEP=47, PICK_H=40, PICK_FOOTER_Y=506 };
 static menuEntry_s *stack[ORG_LIMIT];
@@ -182,13 +189,18 @@ void menuOrgDrawPicker(void){
     DrawText(interuiregular18,743,532,MakeColor(179,210,231,255),"B  Cancel");
 }
 void menuOrgDrawShelf(menu_s *m){
-    #ifdef HB_PRISM_V2
-    const char *label="R3 Layout  ·  – Search";
+#ifdef HB_PRISM_V2
+    const PrismRect r=prismSearchBounds;
+    const char *search="− Search";
+    glassTile(r.x,r.y,r.w,r.h,false);
+    DrawText(interuiregular14,START_X,FOOTER_BASELINE,MakeColor(219,240,251,255),"R3 Layout");
+    const int x=GetTextXCoordinate(interuiregular14,r.x+r.w/2,search,'c');
+    DrawPrismLabel(interuiregular14,x,FOOTER_BASELINE,MakeColor(219,240,251,255),search,r.x+r.w-6-x);
 #else
     const char *label="R3  Organize";
-#endif
     int x=GetTextXCoordinate(interuiregular14,START_X+START_W/2,label,'c');
     DrawText(interuiregular14,x,FOOTER_BASELINE,MakeColor(219,240,251,255),label);
+#endif
     (void)m;
 }
 static void selectTab(menu_s *m,int group){
@@ -207,14 +219,13 @@ void menuOrgTabStep(menu_s *m,int direction){
 void menuOrgDrawTabs(void){
     glassTabDock(22,656,1236,59);
     glassDockFocus(START_X,START_Y,START_W,START_H);
-    glassBrandMark(START_X+12,START_Y+9,31);
-    DrawText(interuimedium20,START_X+52,START_Y+31,MakeColor(241,249,255,255),
 #ifdef HB_PRISM_V2
-             "Control"
+    glassBrandMark(START_X+(START_W-PRISM_DOCK_LOGO_SIZE)/2,
+                   START_Y+(START_H-PRISM_DOCK_LOGO_SIZE)/2,PRISM_DOCK_LOGO_SIZE);
 #else
-             "Start"
+    glassBrandMark(START_X+12,START_Y+9,31);
+    DrawText(interuimedium20,START_X+52,START_Y+31,MakeColor(241,249,255,255),"Start");
 #endif
-    );
     for(int i=0;i<ORG_GROUPS;i++){
         int x=TAB_X+i*TAB_STEP;
         const char *title=i?orgName(tab_order[i]):"Apps";
@@ -262,9 +273,8 @@ static void controlTile(void *none,PrismControlRect r,bool selected){
 }
 static void controlText(void *none,int x,int y,int w,PrismControlTextStyle style,const char *label){
     (void)none;
-    const unsigned font=style==PRISM_CONTROL_TITLE?interuimedium30:style==PRISM_CONTROL_LABEL?interuimedium20:interuiregular14;
-    if(style==PRISM_CONTROL_TITLE)x+=39;
-    DrawTextTruncate(font,x,y,style==PRISM_CONTROL_NOTE?MakeColor(187,218,237,255):MakeColor(243,248,255,255),label,w-(style==PRISM_CONTROL_TITLE?39:0),"…");
+    const unsigned font=style==PRISM_CONTROL_LABEL?interuimedium20:interuiregular14;
+    DrawPrismLabel(font,x,y,style==PRISM_CONTROL_NOTE?MakeColor(187,218,237,255):MakeColor(243,248,255,255),label,w);
 }
 #endif
 static void startActivate(menu_s *m,int choice){
