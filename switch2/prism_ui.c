@@ -28,16 +28,22 @@ static const char settings[]="sdmc:/config/nx-hbmenu/prism-v2";
 static const char legacy[]="sdmc:/config/nx-hbmenu/ns2x-glass-palette";
 static char query[96], app[PRISM_APP_PATH_CAP], app_title[96];
 static const char *notice;
-static unsigned category;
 static int view;
 static int page, focus, top, search_return, search_key;
-enum { APPEARANCE=1, APPLICATION, APP_ACTIONS, CATEGORIES, ASSIGN, SEARCH };
+enum { APPEARANCE=1, APPLICATION, APP_ACTIONS, ASSIGN, SEARCH };
 enum { ROW_Y=191, ROW_H=44, ROWS_SHOWN=8 };
-static const char *const views[]={"All apps","Favorites","Pinned apps","Recently launched","Custom category"};
+static const char *const views[]={"All apps","Favorites","Pinned apps","Recently launched"};
 static const char *const sorts[]={"Name A–Z","Name Z–A","Recently launched","Favorites first"};
 static const char *const sizes[]={"Small","Medium","Large"};
 static const char *const appearance[]={"Theme","Layout","Icon size","Transparency","Blur","Depth","Animation speed","Custom accent","Custom wallpaper"};
-static const char *const application[]={"Search","Library view","Sort","Categories","Show folders","Refresh apps","Background music","Music volume","UI sounds","UI volume","Frame timing (session)"};
+enum AppSetting { APP_SEARCH, APP_VIEW, APP_SORT, APP_FOLDERS, APP_REFRESH, APP_MUSIC,
+    APP_MUSIC_VOLUME, APP_CLICKS, APP_CLICKS_VOLUME, APP_TIMING, APP_SETTING_COUNT };
+static const char *const application[APP_SETTING_COUNT]={
+    [APP_SEARCH]="Search",[APP_VIEW]="Library view",[APP_SORT]="Sort",
+    [APP_FOLDERS]="Show folders",[APP_REFRESH]="Refresh apps",[APP_MUSIC]="Background music",
+    [APP_MUSIC_VOLUME]="Music volume",[APP_CLICKS]="UI sounds",
+    [APP_CLICKS_VOLUME]="UI volume",[APP_TIMING]="Frame timing (session)"
+};
 static const char *const app_actions[]={"Pin app","Custom category","Built-in categories"};
 static void apply(void) {
     const bool rich=profile.depth>0 && profile.glass_blur>0;
@@ -190,7 +196,6 @@ bool prismUiAllows(const menuEntry_s *e) {
         case PRISM_VIEW_FAVORITES:return e->starred;
         case PRISM_VIEW_PINNED:return prismUiPinned(e);
         case PRISM_VIEW_RECENT:return prism_profile_last_launch(&profile,e->path)>0;
-        case PRISM_VIEW_CATEGORY:return category&&prism_profile_app_category(&profile,e->path)==category;
         default:return true;
     }
 }
@@ -223,7 +228,7 @@ static int countRows(void) {
         case APPEARANCE:return (int)(sizeof(appearance)/sizeof(*appearance));
         case APPLICATION:return (int)(sizeof(application)/sizeof(*application));
         case APP_ACTIONS:return (int)(sizeof(app_actions)/sizeof(*app_actions));
-        case CATEGORIES:case ASSIGN:return 1+PRISM_CATEGORY_CAP;
+        case ASSIGN:return 1+PRISM_CATEGORY_CAP;
         default:return 0;
     }
 }
@@ -232,7 +237,6 @@ static const char *title(void) {
         case APPEARANCE:return "Appearance";
         case APPLICATION:return "Application settings";
         case APP_ACTIONS:return app_title;
-        case CATEGORIES:return "Custom categories";
         case ASSIGN:return "Assign to custom category";
         default:return "";
     }
@@ -241,7 +245,7 @@ static const char *rowLabel(int i) {
     if(page==APPEARANCE)return appearance[i];
     if(page==APPLICATION)return application[i];
     if(page==APP_ACTIONS)return app_actions[i];
-    if(!i)return page==ASSIGN?"Unassigned":"New category…";
+    if(!i)return "Unassigned";
     const char *cat=prism_profile_category_name(&profile,(unsigned)i);
     return cat?cat:"—";
 }
@@ -262,21 +266,19 @@ static void rowValue(int i,char *out,size_t n) {
         }
     }else if(page==APPLICATION){
         switch(i){
-            case 0:text=query[0]?query:"Find apps";break;
-            case 1:text=view==PRISM_VIEW_CATEGORY?prism_profile_category_name(&profile,category):views[view];break;
-            case 2:text=sorts[profile.sort];break;
-            case 4:text=orgHidden()?"Off":"On";break;
-            case 5:text="SD card";break;
-            case 6:text=profile.music_enabled?"On":"Off";break;
-            case 7:v=(int)profile.music_volume;break;
-            case 8:text=profile.clicks_enabled?"On":"Off";break;
-            case 9:v=(int)profile.click_volume;break;
-            case 10:text=perfOverlayVisible()?"On":"Off";break;
+            case APP_SEARCH:text=query[0]?query:"Find apps";break;
+            case APP_VIEW:text=views[view];break;
+            case APP_SORT:text=sorts[profile.sort];break;
+            case APP_FOLDERS:text=orgHidden()?"Off":"On";break;
+            case APP_REFRESH:text="SD card";break;
+            case APP_MUSIC:text=profile.music_enabled?"On":"Off";break;
+            case APP_MUSIC_VOLUME:v=(int)profile.music_volume;break;
+            case APP_CLICKS:text=profile.clicks_enabled?"On":"Off";break;
+            case APP_CLICKS_VOLUME:v=(int)profile.click_volume;break;
+            case APP_TIMING:text=perfOverlayVisible()?"On":"Off";break;
         }
     }else if(page==APP_ACTIONS&&i==0)
         text=prism_profile_app_flags(&profile,app)&PRISM_APP_PINNED?"Pinned":"Not pinned";
-    else if(page==CATEGORIES&&i&&prism_profile_category_name(&profile,(unsigned)i))
-        text=category==(unsigned)i&&view==PRISM_VIEW_CATEGORY?"Viewing":"View";
     else if(page==ASSIGN&&prism_profile_app_category(&profile,app)==(unsigned)i)text="Current";
     if(v>=0)snprintf(out,n,"%d%%",v);else snprintf(out,n,"%s",text?text:"");
 }
@@ -293,7 +295,7 @@ void prismUiDraw(void) {
         char value[192];rowValue(i,value,sizeof(value));
         DrawTextTruncate(interuiregular18,684,y+26,MakeColor(193,219,239,255),value,329,"…");
     }
-    const char *hint=notice?notice:page==CATEGORIES?"A  View / Create     ›  Rename     ‹  Remove (name confirmation)     B  Back":"A  Select     ‹ / ›  Adjust     B  Back";
+    const char *hint=notice?notice:"A  Select     ‹ / ›  Adjust     B  Back";
     DrawTextTruncate(interuiregular14,251,565,MakeColor(215,228,246,255),hint,775,"...");
 }
 static unsigned stepPercent(unsigned v,int step){
@@ -335,21 +337,20 @@ static void updateSetting(menu_s *m,int dx,bool accept) {
     }
     if(page==APPLICATION){
         switch(focus){
-            case 0:if(accept)prismUiFind(m);return;
-            case 1: view=cycle(view,category?5:4,dx);reset(m);return;
-            case 2: profile.sort=(PrismSort)cycle(profile.sort,PRISM_SORT_COUNT,dx);reset(m);break;
-            case 3:if(accept)openPage(CATEGORIES);return;
-            case 4:if(accept)menuOrgToggleFolders(m);return;
-            case 5:if(accept){
+            case APP_SEARCH:if(accept)prismUiFind(m);return;
+            case APP_VIEW: view=cycle(view,(int)(sizeof(views)/sizeof(*views)),dx);reset(m);return;
+            case APP_SORT: profile.sort=(PrismSort)cycle(profile.sort,PRISM_SORT_COUNT,dx);reset(m);break;
+            case APP_FOLDERS:if(accept)menuOrgToggleFolders(m);return;
+            case APP_REFRESH:if(accept){
                 extern bool menuPrismRefresh(void);
                 if(menuPrismRefresh()){prismUiClose();}
                 else notice="Cannot refresh during another operation.";
             }return;
-            case 6:profile.music_enabled=!profile.music_enabled;break;
-            case 7:profile.music_volume=stepPercent(profile.music_volume,dx);break;
-            case 8:profile.clicks_enabled=!profile.clicks_enabled;break;
-            case 9:profile.click_volume=stepPercent(profile.click_volume,dx);break;
-            case 10:if(accept){perfOverlayToggle();prismUiClose();}return;
+            case APP_MUSIC:profile.music_enabled=!profile.music_enabled;break;
+            case APP_MUSIC_VOLUME:profile.music_volume=stepPercent(profile.music_volume,dx);break;
+            case APP_CLICKS:profile.clicks_enabled=!profile.clicks_enabled;break;
+            case APP_CLICKS_VOLUME:profile.click_volume=stepPercent(profile.click_volume,dx);break;
+            case APP_TIMING:if(accept){perfOverlayToggle();prismUiClose();}return;
             default:return;
         }
         store();return;
@@ -368,32 +369,7 @@ static void updateSetting(menu_s *m,int dx,bool accept) {
         else notice="Choose an existing category.";
         return;
     }
-    if(page==CATEGORIES) {
-        if(!focus&&accept){
-            char label[PRISM_CATEGORY_NAME_CAP]={0};
-            if(keyboard("New category name","",label,sizeof(label))){
-                category=prism_profile_add_category(&profile,label);
-                if(category){view=PRISM_VIEW_CATEGORY;store();reset(m);}
-                else notice="Category is invalid, already used, or slots are full.";
-            }
-        }else if(focus>0){
-            const char *name=prism_profile_category_name(&profile,(unsigned)focus);
-            if(!name)return;
-            if(accept){category=(unsigned)focus;view=PRISM_VIEW_CATEGORY;reset(m);prismUiClose();}
-            else {
-                char label[PRISM_CATEGORY_NAME_CAP]={0};
-                if(dx>0&&keyboard("Rename custom category",name,label,sizeof(label))){
-                    if(prism_profile_rename_category(&profile,(unsigned)focus,label))store();
-                    else notice="Choose a unique, valid category name.";
-                } else if(dx<0&&keyboard("Remove category: type its exact name","",label,sizeof(label))&&!strcmp(label,name)){
-                    if(prism_profile_remove_category(&profile,(unsigned)focus)){
-                        if(category==(unsigned)focus){category=0;view=PRISM_VIEW_ALL;reset(m);}
-                        store();
-                    }
-                }
-            }
-        }
-    }
+
 }
 void prismUiInput(menu_s *m,int cmd) {
     if(!page)return;
@@ -411,7 +387,7 @@ void prismUiInput(menu_s *m,int cmd) {
         }
         prismUiAudioClick(false);return;
     }
-    if(cmd==PRISM_INPUT_BACK){if(page==ASSIGN)openPage(APP_ACTIONS);else if(page==CATEGORIES)openPage(APPLICATION);else prismUiClose();return;}
+    if(cmd==PRISM_INPUT_BACK){if(page==ASSIGN)openPage(APP_ACTIONS);else prismUiClose();return;}
     if(cmd==PRISM_INPUT_UP||cmd==PRISM_INPUT_DOWN) {
         focus=cycle(focus,countRows(),cmd==PRISM_INPUT_UP?-1:1);
         top=prismLayoutReveal(&(PrismLayout){.columns=1,.rows=ROWS_SHOWN},countRows(),focus,top);

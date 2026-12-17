@@ -25,3 +25,4 @@ python3 tests/ftp_shortcut_test.py
 python3 tests/prism_controls_test.py
 python3 tests/prism_chrome_test.py
 python3 tests/transfer_chrome_test.py
+python3 tests/prism_settings_test.py
